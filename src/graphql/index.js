@@ -23,7 +23,7 @@ import {
   InMemoryCache,
 } from '@apollo/client'
 import { GraphQLWsLink } from '@apollo/client/link/subscriptions'
-import { getMainDefinition } from '@apollo/client/utilities'
+import { isSubscriptionOperation } from '@apollo/client/utilities'
 import { SetContextLink } from '@apollo/client/link/context'
 import { store } from '@/store/index'
 import { createUrl, getXSRFHeaders } from '@/utils/urls'
@@ -122,23 +122,18 @@ export function createApolloClient (httpUrl, subscriptionClient) {
     : new ApolloLink() // return an empty link, useful for testing, offline mode, etc
 
   const link = ApolloLink.split(
-    ({ query }) => {
-      const definition = getMainDefinition(query)
-      return definition.kind === 'OperationDefinition' && definition.operation === 'subscription'
-    },
+    ({ query }) => isSubscriptionOperation(query),
     wsLink,
     httpLink
   )
 
-  const wsAuthLink = new SetContextLink(({ headers }) => {
+  const wsAuthLink = new SetContextLink(({ headers }) => ({
     // add an X-XSRFToken header for hubless token based auth
-    return {
-      headers: {
-        ...headers,
-        ...getXSRFHeaders(),
-      },
-    }
-  })
+    headers: {
+      ...headers,
+      ...getXSRFHeaders(),
+    },
+  }))
 
   return new ApolloClient({
     link: wsAuthLink.concat(link),
