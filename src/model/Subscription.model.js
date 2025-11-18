@@ -47,7 +47,7 @@ class Subscription {
   constructor (query, debug = false) {
     this.query = query
     /**
-     * @type {import('zen-observable-ts').Subscription}
+     * @type {import('rxjs').Subscription}
      */
     this.observable = null
     /**
