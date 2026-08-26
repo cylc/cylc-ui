@@ -60,7 +60,7 @@ describe('WorkflowService', () => {
   beforeEach(() => {
     sandbox.stub(console, 'debug')
     // TODO: really load some mutations
-    sandbox.stub(WorkflowService.prototype, 'loadTypes').returns(
+    sandbox.stub(WorkflowService.prototype, 'getGraphQLSchema').returns(
       Promise.resolve({
         mutations: [],
         types: [],
