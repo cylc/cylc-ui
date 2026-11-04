@@ -123,13 +123,12 @@ const workflowService = inject('workflowService')
 
 const { user } = useUserService()
 
-const dialog = ref(false)
-const dialogMutation = ref(null)
-const dialogKey = ref(false)
+const dialog = useTemplateRef('dialog')
+
 const expanded = ref(false)
 const nodes = ref([])
 const mutations = ref([])
-const isLoadingMutations = ref(true)
+const isLoading = ref(true)
 const showMenu = ref(false)
 const types = ref([])
 const target = ref(null)
@@ -229,10 +228,7 @@ function isDisabled (mutation, authorised) {
 }
 
 function openDialog (mutation) {
-  dialog.value = true
-  dialogMutation.value = mutation
-  // Tell Vue to re-render the dialog component:
-  dialogKey.value = !dialogKey.value
+  dialog.value.open({ nodes: nodes.value, mutation })
 }
 
 /* Call a mutation using only the tokens for args. */
@@ -278,7 +274,7 @@ function callMutationFromContext (mutation) {
   } else {
     mutate(
       mutation,
-      initialData(mutation),
+      getMutationArgsFromTokens(mutation, ...nodes.value.map((n) => n.tokens)),
       workflowService.apolloClient
     )
   }
@@ -292,11 +288,10 @@ async function showMutationsMenu (e) {
   await nextTick()
   showMenu.value = true
   // ensure graphql query to get mutations has completed
-  // const i = await workflowService.introspection
   const introspection = await workflowService.introspection
   // if mutations are slow to load then there will be a delay before they are reactively
   // displayed in the menu (this is what the skeleton-loader is for)
-  isLoadingMutations.value = false
+  isLoading.value = false
   types.value = introspection.types
   mutations.value = filterAssociations(
     e.nodes,
@@ -305,10 +300,6 @@ async function showMutationsMenu (e) {
   ).sort(
     (a, b) => a.mutation.name.localeCompare(b.mutation.name)
   )
-}
-
-function initialData (mutation) {
-  return getMutationArgsFromTokens(mutation, ...nodes.value.map((n) => n.tokens))
 }
 
 function enact (mutation, requiresInfo) {
