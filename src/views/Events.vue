@@ -34,7 +34,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
       <EventChip :level="item.level"/>
     </template>
     <template #item.workflow="{ item }">
-      <div class="d-flex align-center">
+      <div class="d-flex align-center workflow-name">
         {{ item.workflow }}
         <v-btn
           :icon="mdiOpenInNew"
@@ -43,6 +43,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
           size="small"
           density="comfortable"
           class="ml-1"
+          :aria-label="`Open workflow ${item.workflow}`"
         />
       </div>
     </template>
@@ -65,3 +66,10 @@ const { events } = useWorkflowEvents()
 const sortBy = useLocalStorage('eventsViewSortBy', [])
 const itemsPerPage = useLocalStorage('eventsViewItemsPerPage', 25)
 </script>
+
+<style scoped>
+.workflow-name {
+  /* Stop Firefox aggressively wrapping workflow name: */
+  min-width: 10em;
+}
+</style>

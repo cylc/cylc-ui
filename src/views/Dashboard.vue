@@ -37,11 +37,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
           <template #bottom>
             <div class="d-flex justify-center mb-2">
               <v-btn
-                text="Workflows table view"
+                text="Workflows table"
                 to="/workflow-table"
                 :append-icon="icons.mdiArrowRight"
                 variant="text"
                 data-cy="workflow-table-link-2"
+                color="primary"
               />
             </div>
           </template>
@@ -50,6 +51,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
       <v-col md="8" lg="9">
         <p class="text-title-large">Events</p>
         <v-data-table
+          id="events-table"
           :headers="eventsHeaders"
           :items="events"
           :items-per-page="5"
@@ -65,6 +67,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 :append-icon="icons.mdiArrowRight"
                 variant="text"
                 data-cy="events-table-view-all"
+                color="primary"
               />
             </div>
           </template>
@@ -341,7 +344,13 @@ export default {
 <style lang="scss" scoped>
 @use "/src/styles/util";
 
-.truncated-message {
-  @include util.line-clamp(4);
+#events-table {
+  :deep(td:nth-child(2)) {
+    // Stop Firefox aggressively wrapping workflow name:
+    min-width: 10em;
+  }
+  .truncated-message {
+    @include util.line-clamp(4);
+  }
 }
 </style>
