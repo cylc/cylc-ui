@@ -341,7 +341,7 @@ describe('Analysis view', () => {
         .then((els) => {
           expect(
             Array.from(els, (i) => i.textContent)
-          ).to.deep.equal(['waiting', 'succeeded', 'eventually_succeeded'])
+          ).to.deep.equal(sortedTasks.toReversed())
         })
     })
   })
