@@ -91,7 +91,9 @@ jobs:
 
       - name: Install WebKit support
         if: matrix.browser == 'webkit'
-        run: yarn add playwright-webkit --dev --mode=update-lockfile
+        run: |
+          yarn install playwright-webkit
+          yarn dlx playwright install
 
       - name: Install
         uses: cypress-io/github-action@v7
