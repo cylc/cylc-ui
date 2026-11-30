@@ -140,20 +140,6 @@ describe('Analysis view', () => {
         cy
           .get('.c-analysis table > tbody > tr')
           .should('have.length', numTasks)
-        // Show Max RSS
-        cy
-          .get('#c-analysis-filter-task-timings')
-          .click({ force: true })
-        cy
-          .get('.v-list-item')
-          .contains('Max RSS')
-          .click({ force: true })
-        cy
-          .get('td')
-          .contains('MiB')
-        cy
-          .get('.c-analysis table > tbody > tr')
-          .should('have.length', numTasks)
       })
 
       it('Should filter by task name, platform and timings', () => {
@@ -232,11 +218,12 @@ describe('Analysis view', () => {
       it('Should show Max RSS', () => {
         cy
           .get('#c-analysis-filter-task-timings')
-          .click({ force: true })
+          .closest('.v-field')
+          .click()
         cy
           .get('.v-list-item')
           .contains('Max RSS')
-          .click({ force: true })
+          .click()
         cy
           .get('td')
           .contains('MiB')
@@ -252,11 +239,12 @@ describe('Analysis view', () => {
       it('Should show CPU Time', () => {
         cy
           .get('#c-analysis-filter-task-timings')
-          .click({ force: true })
+          .closest('.v-field')
+          .click()
         cy
           .get('.v-list-item')
           .contains('CPU Time')
-          .click({ force: true })
+          .click()
         cy
           .get('td')
           .contains('00:00:10')
@@ -294,11 +282,12 @@ describe('Analysis view', () => {
     it('Should show Max RSS', () => {
       cy
         .get('#c-analysis-filter-task-timings')
-        .click({ force: true })
+        .closest('.v-field')
+        .click()
       cy
         .get('.v-list-item')
         .contains('Max RSS')
-        .click({ force: true })
+        .click()
       cy
         .get('.apexcharts-yaxis-label')
         .should('have.length', numTasks)
@@ -310,11 +299,12 @@ describe('Analysis view', () => {
     it('Should show CPU Time', () => {
       cy
         .get('#c-analysis-filter-task-timings')
-        .click({ force: true })
+        .closest('.v-field')
+        .click()
       cy
         .get('.v-list-item')
         .contains('CPU Time')
-        .click({ force: true })
+        .click()
       cy
         .get('.apexcharts-yaxis-label')
         .should('have.length', numTasks)

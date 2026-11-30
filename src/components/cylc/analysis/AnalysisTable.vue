@@ -57,7 +57,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 <script>
 import {
   formatUnits,
-  formatHeader,
+  getStatisticField,
   formatChartLabels,
   QUARTILE_INDEX,
 } from '@/utils/tasks'
@@ -133,7 +133,7 @@ export default {
     shownHeaders () {
       const timingOption = this.timingOption
       const label = formatChartLabels(timingOption)
-      const quartiles = formatHeader('quartiles', timingOption)
+      const quartiles = getStatisticField('quartiles', timingOption)
       const common = {
         formatter: formatUnits,
         allowZeros: true,
@@ -145,17 +145,17 @@ export default {
         // The metric is already shown in the timing option dropdown, so
         // don't repeat it in the headers (avoids e.g. "Min Max RSS")
         timingHeaders.push(
-          { title: 'Mean', key: formatHeader('mean', timingOption), ...common },
+          { title: 'Mean', key: getStatisticField('mean', timingOption), ...common },
           { title: 'Min', key: `${quartiles}.${QUARTILE_INDEX.min}`, ...common },
           { title: 'Q1', key: `${quartiles}.${QUARTILE_INDEX.q1}`, ...common },
           { title: 'Median', key: `${quartiles}.${QUARTILE_INDEX.median}`, ...common },
           { title: 'Q3', key: `${quartiles}.${QUARTILE_INDEX.q3}`, ...common },
           { title: 'Max', key: `${quartiles}.${QUARTILE_INDEX.max}`, ...common },
-          { title: 'Std Dev', key: formatHeader('stdDev', timingOption), ...common },
+          { title: 'Std Dev', key: getStatisticField('stdDev', timingOption), ...common },
         )
       } else {
         timingHeaders.push(
-          { title: label, key: formatHeader('mean', timingOption), ...common },
+          { title: label, key: getStatisticField('mean', timingOption), ...common },
         )
       }
       return this.headers.concat(timingHeaders)

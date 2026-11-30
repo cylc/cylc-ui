@@ -69,7 +69,7 @@ import { upperFirst } from 'lodash'
 import {
   formatRSS,
   formatUnits,
-  formatHeader,
+  getStatisticField,
   getTimingOption,
   formatChartLabels,
   compare,
@@ -264,7 +264,7 @@ export default {
 
   computed: {
     series () {
-      const quartilesKey = formatHeader('quartiles', this.timingOption)
+      const quartilesKey = getStatisticField('quartiles', this.timingOption)
       const boxData = this.currentTasks.map((task) => {
         const quartiles = task[quartilesKey] ?? []
         return {
@@ -307,6 +307,21 @@ export default {
     numPages () {
       // Clamp page number
       this.page = Math.min(this.numPages, this.page)
+    },
+
+    timingOption: {
+      handler () {
+        // Keep the same statistic for the new metric,
+        // e.g. 'medianRunTime' -> 'medianCpuTime'
+        if (this.sortChoices.some(({ value }) => value === this.sortBy)) {
+          return
+        }
+        const statistic = this.sortBy?.match(/^(mean|median|min|max|stdDev)[A-Z]/)?.[1]
+        this.sortBy = statistic
+          ? statistic + upperFirst(getTimingOption(this.timingOption))
+          : 'name'
+      },
+      immediate: true,
     },
   },
 

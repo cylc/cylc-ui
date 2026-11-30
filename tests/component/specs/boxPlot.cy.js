@@ -108,9 +108,48 @@ describe('BoxPlot', () => {
         tasks: [task1, task2],
       },
     }))
-    cy.get('.vue-apexcharts')
-      .trigger('mousemove', { clientX: 100, clientY: 100 })
-      .get('.apexcharts-tooltip')
+    cy.get('.apexcharts-series path')
+      .first()
+      .trigger('mouseover')
+      .trigger('mousemove')
+    cy.get('.apexcharts-tooltip')
+      .should('have.class', 'apexcharts-active')
       .should('be.visible')
+      .should('contain', 'Minimum: 00:01:08')
+      .should('contain', 'Median: 00:01:37')
+      .should('contain', 'Maximum: 00:01:50')
+  })
+
+  it('keeps sorting by the same statistic when the metric changes', () => {
+    cy.mount(BoxPlot, merge({}, mountOpts, {
+      props: {
+        tasks: [task1, task2],
+        initialOptions: { sortBy: 'medianTotalTime' },
+      },
+    })).as('component')
+    cy.get('@component').its('wrapper.vm.sortBy')
+      .should('equal', 'medianTotalTime')
+    cy.get('@component').then(({ wrapper }) => {
+      wrapper.setProps({ timingOption: 'cpuTime' })
+    })
+    cy.get('@component').its('wrapper.vm.sortBy')
+      .should('equal', 'medianCpuTime')
+    cy.get('@component').then(({ wrapper }) => {
+      wrapper.setProps({ timingOption: 'maxRss' })
+    })
+    cy.get('@component').its('wrapper.vm.sortBy')
+      .should('equal', 'medianMaxRss')
+  })
+
+  it('corrects a sort field for a different metric on mount', () => {
+    cy.mount(BoxPlot, merge({}, mountOpts, {
+      props: {
+        tasks: [task1, task2],
+        timingOption: 'run',
+        initialOptions: { sortBy: 'stdDevTotalTime' },
+      },
+    })).as('component')
+    cy.get('@component').its('wrapper.vm.sortBy')
+      .should('equal', 'stdDevRunTime')
   })
 })

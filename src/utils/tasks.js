@@ -244,7 +244,7 @@ export function getTimingOption (timingOption) {
  * @param {string} timingOption
  * @returns {string}
  */
-export function formatHeader (statistic, timingOption) {
+export function getStatisticField (statistic, timingOption) {
   const metric = getTimingOption(timingOption)
   if (statistic === 'quartiles') {
     return `${metric}Quartiles`

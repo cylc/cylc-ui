@@ -27,7 +27,7 @@ import {
   compare,
   formatChartLabels,
   getTimingOption,
-  formatHeader,
+  getStatisticField,
   formatRSS,
   formatUnits,
 } from '@/utils/tasks'
@@ -231,7 +231,7 @@ describe('tasks', () => {
     })
   })
 
-  describe('formatHeader', () => {
+  describe('getStatisticField', () => {
     it.each([
       ['quartiles', 'maxRss', 'maxRssQuartiles'],
       ['mean', 'maxRss', 'meanMaxRss'],
@@ -242,8 +242,8 @@ describe('tasks', () => {
       ['mean', 'run', 'meanRunTime'],
       ['stdDev', 'queue', 'stdDevQueueTime'],
       ['quartiles', 'total', 'totalTimeQuartiles'],
-    ])('formatHeader(%o, %o) -> %o', (statistic, timingOption, expected) => {
-      expect(formatHeader(statistic, timingOption)).to.equal(expected)
+    ])('getStatisticField(%o, %o) -> %o', (statistic, timingOption, expected) => {
+      expect(getStatisticField(statistic, timingOption)).to.equal(expected)
     })
   })
 
