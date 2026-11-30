@@ -120,6 +120,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
           </v-btn>
           <v-chip
             v-if="timingOption === 'cpuTime' && tasks.length"
+            data-cy="total-cpu-time"
             location="right"
           >
             Total CPU Time: {{ formatUnits(tasks[0].totalOfTotals, 'cpuTime') }}

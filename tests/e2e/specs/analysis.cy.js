@@ -233,7 +233,7 @@ describe('Analysis view', () => {
           .should('have.length', numTasks)
           .should('be.visible')
         cy
-          .get('.v-chip__content')
+          .get('[data-cy=total-cpu-time]')
           .should('not.exist')
       })
       it('Should show CPU Time', () => {
@@ -250,9 +250,9 @@ describe('Analysis view', () => {
           .contains('00:00:10')
           .should('be.visible')
         cy
-          .get('.v-chip__content')
-          .should('exist')
-          .contains('CPU Time')
+          .get('[data-cy=total-cpu-time]')
+          .should('be.visible')
+          .contains('Total CPU Time')
       })
     })
   })
@@ -620,6 +620,7 @@ describe('Filters and Options save state', () => {
     })
     it('displays correct tooltip content for box plot', () => {
       cy.get('.c-analysis [data-cy=box-plot-toggle]').click()
+      // force needed as ApexCharts' <foreignObject> overlays the plot area
       cy.get('[data-cy=box-plot-chart] .apexcharts-series path')
         .first()
         .trigger('mouseover', { force: true })
@@ -633,14 +634,23 @@ describe('Filters and Options save state', () => {
         .contains('Median')
       cy.get('.apexcharts-tooltip')
         .contains('Minimum')
-      // If timingOption is maxRss, check for Memory Allocated
+      cy.get('.apexcharts-tooltip')
+        .should('not.contain', 'Memory Allocated')
+
+      // Memory allocated is only shown for max RSS
       cy.get('#c-analysis-filter-task-timings')
-        .invoke('val')
-        .then(val => {
-          if (val === 'Max RSS') {
-            cy.get('.apexcharts-tooltip').contains('Memory Allocated')
-          }
-        })
+        .closest('.v-field')
+        .click()
+      cy.get('.v-list-item')
+        .contains('Max RSS')
+        .click()
+      cy.get('[data-cy=box-plot-chart] .apexcharts-series path')
+        .first()
+        .trigger('mouseover', { force: true })
+        .trigger('mousemove', { force: true })
+      cy.get('.apexcharts-tooltip')
+        .should('be.visible')
+        .should('contain', 'Memory Allocated: 1.00 GiB')
     })
   })
 })
