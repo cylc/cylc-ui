@@ -333,7 +333,7 @@ describe('Analysis view', () => {
         .then((els) => {
           expect(
             Array.from(els, (i) => i.textContent)
-          ).to.deep.equal(['eventually_succeeded', 'succeeded', 'waiting'])
+          ).to.deep.equal(sortedTasks)
         })
       cy.get('[data-cy=box-plot-sort]')
         .click()
