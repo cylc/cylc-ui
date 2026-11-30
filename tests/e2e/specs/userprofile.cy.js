@@ -148,14 +148,14 @@ describe('User Profile', () => {
           ).to.deep.equal(expected)
         })
     }
-    // Latest on top by default
+    // Ascending by default
     cy.get('#input-cyclepoints-order')
-      .should('be.checked')
-    checkCyclePointOrder(['2', '1'])
+      .should('not.be.checked')
+    checkCyclePointOrder(['1', '2'])
     // Change the order
     cy.visit('/#/user-profile')
     cy.get('#input-cyclepoints-order')
       .click()
-    checkCyclePointOrder(['1', '2'])
+    checkCyclePointOrder(['2', '1'])
   })
 })
