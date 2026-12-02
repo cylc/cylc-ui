@@ -21,8 +21,7 @@ describe('GScan component', () => {
   })
 
   it('shows mutations menu when clicking on workflow icon', () => {
-    cy.get('.c-gscan-workflows')
-      .find('.c-treeitem [data-c-interactive]:first')
+    cy.get('.c-gscan-workflows [data-node-name=one] [data-c-interactive]')
       .click()
       .get('.c-mutation-menu')
       .should('be.visible')
@@ -39,7 +38,7 @@ describe('GScan component', () => {
     beforeEach(() => {
       // should show all workflows by default
       cy.get('.c-treeitem:visible')
-        .should('have.length', 5)
+        .should('have.length', 6)
     })
 
     it('filters by workflow name', () => {
@@ -76,12 +75,12 @@ describe('GScan component', () => {
         .contains('.v-list-item', 'running')
         .click({ force: true })
         .get('.c-treeitem [data-c-interactive]:visible')
-        .should('have.length', 2)
+        .should('have.length', 3)
       cy.get('.v-select__content')
         .contains('.v-list-item', 'stopped')
         .click({ force: true })
         .get('.c-treeitem [data-c-interactive]:visible')
-        .should('have.length', 4)
+        .should('have.length', 5)
     })
 
     it('filters by task state', () => {
@@ -212,7 +211,7 @@ describe('GScan component', () => {
       // NOTE: Log events may be duplicated in offline-mode due to the way the
       // mock data is loaded. This does not apply to production.
 
-      // id="other/muti/run2" type="workflow"
+      // id="other/multi/run2" type="workflow"
       cy.get('[data-node-name="run2"] .c-warn:first')
         .should('have.class', 'active') // warning active
         .find('svg')
@@ -223,7 +222,7 @@ describe('GScan component', () => {
             .and('contain', 'SOS')
         })
 
-      // id="other/muti" type="workflow-part"
+      // id="other/multi" type="workflow-part"
       cy.get('[data-node-name="other/multi"] .c-warn:first')
         .should('have.class', 'active') // warning has bubbled up from run2
         .find('svg')
@@ -238,11 +237,11 @@ describe('GScan component', () => {
       cy.get('[data-node-name="run2"] .c-warn:first svg')
         .click({ force: true })
 
-      // id="other/muti/run2" type="workflow"
+      // id="other/multi/run2" type="workflow"
       cy.get('[data-node-name="run2"] .c-warn:first')
         .should('not.have.class', 'active') // warning dismissed
 
-      // id="other/muti" type="workflow-part"
+      // id="other/multi" type="workflow-part"
       cy.get('[data-node-name="other/multi"] .c-warn:first')
         .should('not.have.class', 'active') // warning dismissed
     })

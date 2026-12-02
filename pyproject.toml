@@ -16,3 +16,10 @@ showcontent = true
 directory = "fix"
 name = "🔧 Fixes"
 showcontent = true
+
+[tool.codespell]
+skip = "./src/services/mock/json,./src/lang/pt-BR,./node_modules,./dist,./docs/jsdoc,./coverage,./yarn"
+ignore-words-list = [
+    "afterAll",
+    "onTop",
+]
