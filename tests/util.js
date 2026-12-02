@@ -26,9 +26,15 @@ import { routeLocationKey, routerKey } from 'vue-router'
  *   const deferred = new Deferred()
  *   deferred.promise.then(doSomething)
  *   deferred.resolve()
+ *   deferred.reset()
+ *   deferred.promise.then(doSomethingElse)
  */
 export class Deferred {
   constructor () {
+    this.reset()
+  }
+
+  reset () {
     this.promise = new Promise(resolve => {
       this.resolve = resolve
     })

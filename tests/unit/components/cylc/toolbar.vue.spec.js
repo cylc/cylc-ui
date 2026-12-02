@@ -105,4 +105,10 @@ describe('Toolbar component', () => {
     await wrapper.vm.$nextTick()
     expect(wrapper.find('.c-toolbar-title').text()).to.include(expected)
   })
+
+  describe('play, pause, and stop buttons', () => {
+    it.only('disables buttons as appropriate', () => {
+
+    })
+  })
 })

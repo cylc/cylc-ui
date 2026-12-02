@@ -109,7 +109,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             activator="#workflow-stop-dropdown-button"
             target="#workflow-stop-button"
           >
-            <v-card>
+            <v-card data-cy="stop-mode-menu">
               <v-list density="compact">
                 <v-list-subheader>Choose stop mode</v-list-subheader>
                 <v-skeleton-loader
@@ -132,6 +132,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                           size="small"
                           color="grey-darken-2"
                           density="comfortable"
+                          data-cy="default-stop-mode-chip"
                         />
                       </div>
                     </template>
@@ -159,6 +160,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                   text="More options"
                   class="flex-grow-1"
                   @click="openStopDialog()"
+                  data-cy="open-stop-dialog-btn"
                 />
               </v-card-actions>
             </v-card>
