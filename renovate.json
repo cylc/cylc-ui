@@ -62,6 +62,14 @@
       ]
     },
     {
+      "matchPackageNames": [
+        "vue-router"
+      ],
+      "schedule": [
+        "* * 17 * *"
+      ]
+    },
+    {
       "groupName": "lumino packages",
       "matchPackageNames": [
         "@lumino/**"
@@ -81,7 +89,7 @@
         "sass-embedded"
       ],
       "schedule": [
-        "on the 25th day of the month"
+        "* * 25 */2 *"
       ]
     },
     {
@@ -99,7 +107,7 @@
       ],
       "automerge": true,
       "schedule": [
-        "on the 15th day of the month"
+        "* * 15 */3 *"
       ]
     },
     {
@@ -110,7 +118,7 @@
       ],
       "automerge": true,
       "schedule": [
-        "on the 12th day of the month"
+        "* * 12 */3 *"
       ]
     },
     {
@@ -144,10 +152,18 @@
     },
     {
       "matchPackageNames": [
+        "@hpcc-js/wasm"
+      ],
+      "schedule": [
+        "* * 21 */2 *"
+      ]
+    },
+    {
+      "matchPackageNames": [
         "simple-icons"
       ],
       "schedule": [
-        "* * * 1,6 *"
+        "* * 19 */6 *"
       ]
     },
     {
