@@ -252,7 +252,7 @@ describe('Analysis view', () => {
         cy
           .get('[data-cy=total-cpu-time]')
           .should('be.visible')
-          .contains('Total CPU Time')
+          .contains('Total CPU Time: 00:10:00')
       })
     })
   })

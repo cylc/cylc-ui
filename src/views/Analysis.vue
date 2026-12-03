@@ -123,7 +123,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             data-cy="total-cpu-time"
             location="right"
           >
-            Total CPU Time: {{ formatUnits(tasks[0].totalOfTotals, 'cpuTime') }}
+            Total CPU Time: {{ formatUnits(totalCpuTime, 'cpuTime') }}
           </v-chip>
           <v-btn>
             <v-icon :icon="$options.icons.mdiInformationOutline" />
@@ -212,7 +212,6 @@ const taskFields = [
   'meanCpuTime',
   'stdDevCpuTime',
   'totalCpuTime',
-  'totalOfTotals',
   'memAlloc',
 ]
 
@@ -350,6 +349,11 @@ export default {
 
     timingOption () {
       return this.tasksFilter.timingOption.replace(/Times/, '')
+    },
+
+    /** Total CPU time of all jobs of all tasks. */
+    totalCpuTime () {
+      return this.tasks.reduce((total, task) => total + (task.totalCpuTime ?? 0), 0)
     },
   },
 

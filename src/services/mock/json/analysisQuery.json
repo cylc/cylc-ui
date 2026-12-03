@@ -22,7 +22,6 @@
           "meanCpuTime": 20000,
           "stdDevCpuTime": 5,
           "totalCpuTime": 200000,
-          "totalOfTotals": 420000,
           "memAlloc": 1073741824
         },
         {
@@ -45,7 +44,6 @@
           "meanCpuTime": 10000,
           "stdDevCpuTime": 5,
           "totalCpuTime": 200000,
-          "totalOfTotals": 420000,
           "memAlloc": 1073741824
         },
         {
@@ -68,7 +66,6 @@
           "meanCpuTime": 20000,
           "stdDevCpuTime": 5,
           "totalCpuTime": 200000,
-          "totalOfTotals": 420000,
           "memAlloc": 1073741824
         }
       ]
