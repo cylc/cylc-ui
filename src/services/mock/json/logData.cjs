@@ -145,14 +145,20 @@ async function* LogData ({ id, file, mode, maxLines }) {
   }
   // head mode stops once the file exceeds maxLines; tail mode keeps following
   if (truncated && !tailEnd) return
+
   if (!isJob && id.endsWith('linear')) {
-    for (let i = 1; i < 50; i++) {
+    for (let i = 1, lineCount = lines.length; i < 50; i++) {
+      const newLines = newLogLines()
+      lineCount += newLines.length
+      const truncated = !tailEnd && lineCount >= maxLines
       await simulatedDelay(2e3)
       yield {
         logs: {
-          lines: newLogLines(),
+          lines: truncated ? newLines.slice(0, lineCount - maxLines) : newLines,
+          truncated: truncated ? 'end' : undefined,
         },
       }
+      if (truncated) return
     }
   }
 }
