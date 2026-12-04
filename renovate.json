@@ -1,6 +1,7 @@
 {
   "extends": [
-    "config:js-app"
+    "config:js-app",
+    "schedule:quarterly"
   ],
   "labels": [
     "dependencies",
@@ -19,13 +20,19 @@
       "matchDepNames": [
         "yarn"
       ],
-      "automerge": true
+      "automerge": true,
+      "extends": [
+        "schedule:monthly"
+      ]
     },
     {
       "matchPackageNames": [
         "vue"
       ],
-      "automerge": true
+      "automerge": true,
+      "extends": [
+        "schedule:weekends"
+      ]
     },
     {
       "groupName": "vite packages",
@@ -35,8 +42,8 @@
         "@vitejs/**"
       ],
       "automerge": true,
-      "schedule": [
-        "on saturday"
+      "extends": [
+        "schedule:weekends"
       ]
     },
     {
@@ -49,24 +56,22 @@
         "nodemon"
       ],
       "automerge": true,
-      "schedule": [
-        "on the 5th and 20th day of the month"
-      ]
     },
     {
       "matchPackageNames": [
         "vuetify"
       ],
       "schedule": [
-        "on the 7th day of the month"
+        "* * 15 * *"
       ]
     },
     {
       "matchPackageNames": [
         "vue-router"
       ],
-      "schedule": [
-        "* * 17 * *"
+      "automerge": true,
+      "extends": [
+        "schedule:monthly"
       ]
     },
     {
@@ -76,38 +81,12 @@
       ]
     },
     {
-      "groupName": "apollo packages",
-      "schedule": [
-        "on the 10th day of the month"
-      ],
-      "matchPackageNames": [
-        "@apollo/**"
-      ]
-    },
-    {
-      "matchPackageNames": [
-        "sass-embedded"
-      ],
-      "schedule": [
-        "* * 25 */2 *"
-      ]
-    },
-    {
       "matchPackageNames": [
         "@vueuse/core"
       ],
       "automerge": true,
-      "schedule": [
-        "on the 9th day of the month"
-      ]
-    },
-    {
-      "matchPackageNames": [
-        "vue-i18n"
-      ],
-      "automerge": true,
-      "schedule": [
-        "* * 15 */3 *"
+      "extends": [
+        "schedule:monthly"
       ]
     },
     {
@@ -117,9 +96,6 @@
         "preact"
       ],
       "automerge": true,
-      "schedule": [
-        "* * 12 */3 *"
-      ]
     },
     {
       "groupName": "eslint packages",
@@ -128,8 +104,8 @@
         "eslint*"
       ],
       "automerge": true,
-      "schedule": [
-        "on the first day of the month"
+      "extends": [
+        "schedule:monthly"
       ]
     },
     {
@@ -146,16 +122,8 @@
         "/istanbul/"
       ],
       "automerge": true,
-      "schedule": [
-        "on sunday"
-      ]
-    },
-    {
-      "matchPackageNames": [
-        "@hpcc-js/wasm"
-      ],
-      "schedule": [
-        "* * 21 */2 *"
+      "extends": [
+        "schedule:weekends"
       ]
     },
     {
@@ -163,7 +131,7 @@
         "simple-icons"
       ],
       "schedule": [
-        "* * 19 */6 *"
+        "* * 15 */6 *"
       ]
     },
     {
