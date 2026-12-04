@@ -224,7 +224,7 @@ import {
   mdiInformationOutline,
 } from '@mdi/js'
 import { btnProps } from '@/utils/viewToolbar'
-import { useGraphQL } from '@/mixins/graphql'
+import { useWorkflowVariables } from '@/mixins/graphql'
 import subscriptionComponentMixin from '@/mixins/subscriptionComponent'
 import {
   initialOptions,
@@ -232,11 +232,10 @@ import {
   useInitialOptions,
 } from '@/utils/initialOptions'
 import LogComponent from '@/components/cylc/log/Log.vue'
-import SubscriptionQuery from '@/model/SubscriptionQuery.model'
+import { SubscriptionQuery } from '@/model/SubscriptionQuery.model'
 import { Tokens } from '@/utils/uid'
 import gql from 'graphql-tag'
 import ViewToolbar from '@/components/cylc/ViewToolbar.vue'
-import DeltasCallback from '@/services/callbacks'
 import { debounce } from 'lodash-es'
 import CopyBtn from '@/components/core/CopyBtn.vue'
 import { Alert } from '@/model/Alert.model'
@@ -306,11 +305,6 @@ query Jobs($id: ID!, $workflowID: ID!) {
 }
 `
 
-/**
- * The preferred file to start with as a list of patterns.
- * The first pattern with a matching file name will be chosen.
- */
-
 export class Results {
   constructor () {
     /** @type {string[]} */
@@ -329,41 +323,6 @@ export class Results {
      * @type {boolean}
      */
     this.truncated = false
-  }
-}
-
-/** Callback for assembling the log file from the subscription */
-export class LogsCallback extends DeltasCallback {
-  /**
-   * @param {Results} results
-   */
-  constructor (results) {
-    super()
-    this.results = results
-  }
-
-  onAdded (added, store, errors) {
-    if (this.results.connected === false) {
-      // We have reconnected; clear the current lines otherwise they will be duplicated
-      this.results.lines = []
-      this.results.truncated = false
-    }
-    if (added.lines) {
-      this.results.lines.push(...added.lines)
-    }
-    if (added.truncated != null) {
-      // record which end of the file has been truncated (drives the warning)
-      this.results.truncated = true
-    }
-    if (added.connected != null) {
-      this.results.connected = added.connected
-    }
-    if (added.error != null) {
-      this.results.error = added.error
-    }
-    if (added.path != null) {
-      [this.results.host, this.results.path] = added.path.split(':', 2)
-    }
   }
 }
 
@@ -397,7 +356,7 @@ export default {
   setup (props, { emit }) {
     const store = useStore()
 
-    const { workflowID, variables } = useGraphQL()
+    const { workflowID, variables } = useWorkflowVariables()
 
     /**
      * The task/job ID.
@@ -455,6 +414,31 @@ export default {
 
     function reset () {
       results.value = new Results()
+    }
+
+    /** Callback for assembling the log file from the subscription */
+    function onAdded (added) {
+      if (results.value.connected === false) {
+        // We have reconnected; clear the current lines otherwise they will be duplicated
+        results.value.lines = []
+        results.value.truncated = false
+      }
+      if (added.lines) {
+        results.value.lines.push(...added.lines)
+      }
+      if (added.truncated != null) {
+        // record which end of the file has been truncated (drives the warning)
+        results.value.truncated = true
+      }
+      if (added.connected != null) {
+        results.value.connected = added.connected
+      }
+      if (added.error != null) {
+        results.value.error = added.error
+      }
+      if (added.path != null) {
+        [results.value.host, results.value.path] = added.path.split(':', 2)
+      }
     }
 
     /** The path of the log file parent dir minus the trailing slash. */
@@ -522,6 +506,7 @@ export default {
       jobNode: ref(null),
       workflowID,
       variables,
+      onAdded,
     }
   },
 
@@ -644,13 +629,13 @@ export default {
           maxLines: normalizeLogMaxLines(this.maxLines),
         },
         `log-query-${this._uid}`,
-        [
-          new LogsCallback(
-            this.results,
-          ),
-        ],
-        /* isDelta */ false,
-        /* isGlobalCallback */ false
+        (response) => {
+          if (!response.data?.logs) {
+            console.error(response.errors ?? 'No data received from log subscription')
+            return
+          }
+          this.onAdded(response.data.logs)
+        },
       )
     },
     /**
