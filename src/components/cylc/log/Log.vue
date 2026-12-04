@@ -192,7 +192,8 @@ defineExpose({
   --angle: 90deg;
   --tear-space: calc(var(--size) / 2 + 0.5rem);
 
-  position: relative;
+  position: sticky;
+  left: 0;
   display: flex;
   align-items: center;
   justify-content: center;
