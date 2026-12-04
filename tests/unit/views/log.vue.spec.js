@@ -20,16 +20,16 @@ import { mount } from '@vue/test-utils'
 import { createStore } from 'vuex'
 import storeOptions from '@/store/options'
 import sinon from 'sinon'
-import Log from '@/views/Log.vue'
+import Log, { Results, LogsCallback } from '@/views/Log.vue'
 import WorkflowService from '@/services/workflow.service'
-import User from '@/model/User.model'
+import { User } from '@/model/User.model'
 import { getJobLogFileFromState } from '@/model/JobState.model'
 import { mockRoute } from '$tests/util'
 
 describe('Log view', () => {
-  const owner = 'svimes'
+  const user = new User({ username: 'cylc', permissions: [], owner: 'svimes' })
   const workflowName = 'thud'
-  const workflowID = `~${owner}/${workflowName}`
+  const workflowID = `~${user.owner}/${workflowName}`
   const initialFile = 'koom-valley.log'
 
   mockRoute({ params: { workflowName } })
@@ -39,6 +39,7 @@ describe('Log view', () => {
     global: {
       plugins: [store],
       mocks: { $workflowService },
+      provide: { user },
     },
     props: {
       initialOptions: {
@@ -51,10 +52,6 @@ describe('Log view', () => {
 
   beforeEach(() => {
     store = createStore(storeOptions)
-    store.commit(
-      'user/SET_USER',
-      new User({ username: 'cylc', permissions: [], owner })
-    )
     $workflowService = sinon.createStubInstance(WorkflowService)
     $workflowService.apolloClient = {
       query: () => ({
@@ -142,6 +139,17 @@ describe('Log view', () => {
     expect(wrapper.vm.id).toBe(undefined)
     // should have unsubscribed
     expect(wrapper.vm.$workflowService.unsubscribe.calledOnce).toBe(true)
+  })
+
+  it.each(['start', 'end'])('marks the log as truncated', (truncated) => {
+    const results = new Results()
+    const callback = new LogsCallback(results)
+    callback.onAdded({ lines: ['line-1', 'line-2'] })
+    expect(results.truncated).toBe(false)
+
+    callback.onAdded({ truncated })
+    expect(results.truncated).toBe(true)
+    expect(results.lines).toEqual(['line-1', 'line-2'])
   })
 
   it('does not issue subscription for incomplete task ID', async () => {
