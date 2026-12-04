@@ -25,7 +25,7 @@ import time and so can't pick up changes to localStorage in unit tests. */
 
 import { useLocalStorage } from '@vueuse/core'
 
-export const useCyclePointsOrderDesc = () => useLocalStorage('cyclePointsOrderDesc', true)
+export const useCyclePointsOrderDesc = () => useLocalStorage('cyclePointsOrderDesc', false)
 
 export const useJobTheme = () => useLocalStorage('jobTheme', 'default')
 
