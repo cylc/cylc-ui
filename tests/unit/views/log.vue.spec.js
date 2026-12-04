@@ -141,6 +141,16 @@ describe('Log view', () => {
     expect(wrapper.vm.$workflowService.unsubscribe.calledOnce).toBe(true)
   })
 
+  it.each(['start', 'end'])('marks the log as truncated', (truncated) => {
+    const wrapper = mountFunction()
+    wrapper.vm.onAdded({ lines: ['line-1', 'line-2'] })
+    expect(wrapper.vm.results.truncated).toBe(false)
+
+    wrapper.vm.onAdded({ truncated })
+    expect(wrapper.vm.results.truncated).toBe(true)
+    expect(wrapper.vm.results.lines).toEqual(['line-1', 'line-2'])
+  })
+
   it('does not issue subscription for incomplete task ID', async () => {
     const wrapper = mountFunction()
     wrapper.vm.jobLog = 1
