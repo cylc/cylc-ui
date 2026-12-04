@@ -12,6 +12,18 @@ $ towncrier create <PR-number>.<feat|fix>.md --content "Short description"
 
 <!-- towncrier release notes start -->
 
+## 3.0.0 (Released 2026-12-04)
+
+### 🚀 Enhancements
+
+[#2620](https://github.com/cylc/cylc-ui/pull/2620) - The log view now supports large log files, with an option to switch between viewing the start or end of a log file if it exceeds the maximum number of lines. You can configure this maximum in the settings page (larger values may impact performance).
+
+[#2763](https://github.com/cylc/cylc-ui/pull/2763) - Changed the default cycle point sort order to ascending.
+
+### 🔧 Fixes
+
+[#2756](https://github.com/cylc/cylc-ui/pull/2756), [#2764](https://github.com/cylc/cylc-ui/pull/2764) - Lowered the viewport width at which the sidebar automatically collapses.
+
 ## 2.16.0 (Released 2026-11-09)
 
 ### 🔧 Fixes
