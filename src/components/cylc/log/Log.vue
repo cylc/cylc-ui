@@ -18,7 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 <template>
   <div
     ref="scrollWrapper"
-    class="d-flex flex-column h-100 overflow-auto px-4 pb-4"
+    class="d-flex flex-column h-100 overflow-auto"
   >
     <button
       v-if="truncated"
@@ -192,7 +192,8 @@ defineExpose({
   --angle: 90deg;
   --tear-space: calc(var(--size) / 2 + 0.5rem);
 
-  position: relative;
+  position: sticky;
+  left: 0;
   display: flex;
   align-items: center;
   justify-content: center;
