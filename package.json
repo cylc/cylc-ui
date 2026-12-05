@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@apollo/client": "3.14.1",
-    "@hpcc-js/wasm": "2.36.0",
+    "@hpcc-js/wasm": "2.38.0",
     "@lumino/default-theme": "2.1.18",
     "@lumino/widgets": "2.11.0",
     "@mdi/js": "7.4.47",
