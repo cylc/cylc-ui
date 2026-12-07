@@ -12,7 +12,19 @@ $ towncrier create <PR-number>.<feat|fix>.md --content "Short description"
 
 <!-- towncrier release notes start -->
 
-## cylc-ui-2.16.0 (Released 2026-11-09)
+## 3.0.0 (Released 2026-12-04)
+
+### 🚀 Enhancements
+
+[#2620](https://github.com/cylc/cylc-ui/pull/2620) - The log view now supports large log files, with an option to switch between viewing the start or end of a log file if it exceeds the maximum number of lines. You can configure this maximum in the settings page (larger values may impact performance).
+
+[#2763](https://github.com/cylc/cylc-ui/pull/2763) - Changed the default cycle point sort order to ascending.
+
+### 🔧 Fixes
+
+[#2756](https://github.com/cylc/cylc-ui/pull/2756), [#2764](https://github.com/cylc/cylc-ui/pull/2764) - Lowered the viewport width at which the sidebar automatically collapses.
+
+## 2.16.0 (Released 2026-11-09)
 
 ### 🔧 Fixes
 
@@ -22,7 +34,7 @@ $ towncrier create <PR-number>.<feat|fix>.md --content "Short description"
 
 [#2706](https://github.com/cylc/cylc-ui/pull/2706) - Fixed an error that could occur when the number of installed workflows changes rapidly.
 
-## cylc-ui-2.15.0 (Released 2026-10-08)
+## 2.15.0 (Released 2026-10-08)
 
 ### 🚀 Enhancements
 
@@ -38,7 +50,7 @@ $ towncrier create <PR-number>.<feat|fix>.md --content "Short description"
 
 [#2640](https://github.com/cylc/cylc-ui/pull/2640) - Fixed the log view losing the previously selected workflow log file on navigation.
 
-## cylc-ui-2.14.0 (Released 2026-05-06)
+## 2.14.0 (Released 2026-05-06)
 
 ### 🔧 Fixes
 
@@ -48,7 +60,7 @@ $ towncrier create <PR-number>.<feat|fix>.md --content "Short description"
 
 [#2519](https://github.com/cylc/cylc-ui/pull/2519) - Fix an issue in the "info" view where task outputs which contain hyphens were missing from completion expressions.
 
-## cylc-ui-2.13.0 (Released 2026-02-24)
+## 2.13.0 (Released 2026-02-24)
 
 ### 🚀 Enhancements
 
@@ -58,7 +70,7 @@ $ towncrier create <PR-number>.<feat|fix>.md --content "Short description"
 
 [#2473](https://github.com/cylc/cylc-ui/pull/2473) - Fixed bug where tasks would sometimes disappear from the table view.
 
-## cylc-ui-2.12.2 (Released 2026-01-12)
+## 2.12.2 (Released 2026-01-12)
 
 ### 🔧 Fixes
 
@@ -66,7 +78,7 @@ $ towncrier create <PR-number>.<feat|fix>.md --content "Short description"
   - Didn't work when families are toggled off.
   - Globs containing multiple `*` didn't work.
 
-## cylc-ui-2.12.1 (Released 2026-01-08)
+## 2.12.1 (Released 2026-01-08)
 
 ### 🔧 Fixes
 
@@ -74,7 +86,7 @@ $ towncrier create <PR-number>.<feat|fix>.md --content "Short description"
 
 [#2407](https://github.com/cylc/cylc-ui/pull/2407), [#2409](https://github.com/cylc/cylc-ui/pull/2409) - Disabled opening of Edit Runtime and Broadcast editor in a new tab due to a bug introduced in 2.12.0.
 
-## cylc-ui-2.12.0 (Released 2026-01-08)
+## 2.12.0 (Released 2026-01-08)
 
 ### 🚀 Enhancements
 
@@ -101,7 +113,7 @@ $ towncrier create <PR-number>.<feat|fix>.md --content "Short description"
 
 [#2377](https://github.com/cylc/cylc-ui/pull/2377) - Fixed the play/pause/stop buttons in the toolbar being incorrectly disabled when switching between workflows.
 
-## cylc-ui-2.11.0 (Released 2025-11-27)
+## 2.11.0 (Released 2025-11-27)
 
 ### 🚀 Enhancements
 
@@ -119,7 +131,7 @@ $ towncrier create <PR-number>.<feat|fix>.md --content "Short description"
 
 [#2349](https://github.com/cylc/cylc-ui/pull/2349) - Fixed workflow sorting bug in the sidebar.
 
-## cylc-ui-2.10.0 (Released 2025-10-01)
+## 2.10.0 (Released 2025-10-01)
 
 ### 🚀 Enhancements
 
@@ -127,7 +139,7 @@ $ towncrier create <PR-number>.<feat|fix>.md --content "Short description"
 
 [#2317](https://github.com/cylc/cylc-ui/pull/2317) - Show estimated finish times of running jobs in the tree and table views.
 
-## cylc-ui-2.9.0 (Released 2025-09-04)
+## 2.9.0 (Released 2025-09-04)
 
 ### 🚀 Enhancements
 
@@ -139,7 +151,7 @@ $ towncrier create <PR-number>.<feat|fix>.md --content "Short description"
 
 [#2078](https://github.com/cylc/cylc-ui/pull/2078) - Fixed log view word wrap not working in all cases.
 
-## cylc-ui-2.8.0 (Released 2025-07-23)
+## 2.8.0 (Released 2025-07-23)
 
 ### 🚀 Enhancements
 
@@ -167,7 +179,7 @@ $ towncrier create <PR-number>.<feat|fix>.md --content "Short description"
 
 [#2174](https://github.com/cylc/cylc-ui/pull/2174) - Fixed spurious error when running a command on multiple workflows.
 
-## cylc-ui-2.7.0 (Released 2025-01-08)
+## 2.7.0 (Released 2025-01-08)
 
 ### 🚀 Enhancements
 
@@ -189,13 +201,13 @@ $ towncrier create <PR-number>.<feat|fix>.md --content "Short description"
 
 [#1979](https://github.com/cylc/cylc-ui/pull/1979) - Don't offer the n-window selection if you don't have permissions to use it.
 
-## cylc-ui-2.6.0 (Released 2024-10-09)
+## 2.6.0 (Released 2024-10-09)
 
 ### 🚀 Enhancements
 
 [#1888](https://github.com/cylc/cylc-ui/pull/1888) - Increased the width of the Edit Runtime dialog.
 
-## cylc-ui-2.5.0 (Released 2024-06-18)
+## 2.5.0 (Released 2024-06-18)
 
 ### 🚀 Enhancements
 
@@ -219,7 +231,7 @@ $ towncrier create <PR-number>.<feat|fix>.md --content "Short description"
 
 [#1802](https://github.com/cylc/cylc-ui/pull/1802) - Fixed bug where task progress animations would reset when switching between tabs in the workspace.
 
-## cylc-ui-2.4.0 (Released 2024-04-02)
+## 2.4.0 (Released 2024-04-02)
 
 ### Enhancements
 
@@ -249,7 +261,7 @@ Fix bug where the up/down/home/end keys would not work inside the Edit Runtime
 form inputs.
 
 
-## cylc-ui-2.3.0 (Released 2023-11-28)
+## 2.3.0 (Released 2023-11-28)
 
 ### Fixes
 
@@ -257,7 +269,7 @@ form inputs.
 Fix workflow filtering bug in the sidebar.
 
 
-## cylc-ui-2.2.0 (Released 2023-11-02)
+## 2.2.0 (Released 2023-11-02)
 
 ### Enhancements
 
@@ -279,7 +291,7 @@ Fixed bug where toggle buttons in view toolbars would not change state.
 Small accessibility/appearance improvements.
 
 
-## cylc-ui-2.1.0 (Released 2023-09-07)
+## 2.1.0 (Released 2023-09-07)
 
 ### Enhancements
 
@@ -296,7 +308,7 @@ Pinned buttons to the bottom of the command edit form.
 Add landing page for unauthorised users.
 
 
-## cylc-ui-2.0.0 (Released 2023-07-21)
+## 2.0.0 (Released 2023-07-21)
 
 ### Enhancements
 
@@ -328,7 +340,7 @@ Fixed incorrect latest job info in table view.
 Fixed task state filtering bug in tree view.
 
 
-## cylc-ui-1.6.0 (Released 2023-04-27)
+## 1.6.0 (Released 2023-04-27)
 
 ### Enhancements
 
@@ -350,7 +362,7 @@ when navigating between workflows in the standalone `#/tree/` and `#/table/`
 views.
 
 
-## cylc-ui-1.5.0 (Released 2023-02-20)
+## 1.5.0 (Released 2023-02-20)
 
 ### Enhancements
 
@@ -370,7 +382,7 @@ use multi-level family inheritance.
 by task name.
 
 
-## cylc-ui-1.4.0 (Released 2023-01-16)
+## 1.4.0 (Released 2023-01-16)
 
 ### Enhancements
 
@@ -420,7 +432,7 @@ of the table view so it matches the tree view.
 view cycle point column.
 
 
-## cylc-ui-1.3.0 (Released 2022-07-27)
+## 1.3.0 (Released 2022-07-27)
 
 ### Enhancements
 
@@ -428,7 +440,7 @@ view cycle point column.
 command edit form.
 
 
-## cylc-ui-1.2.1 (Released 2022-05-30)
+## 1.2.1 (Released 2022-05-30)
 
 ### Fixes
 
@@ -436,7 +448,7 @@ command edit form.
 workflow commands menu would show the wrong workflow.
 
 
-## cylc-ui-1.2.0 (Released 2022-05-19)
+## 1.2.0 (Released 2022-05-19)
 
 ### Enhancements
 
@@ -451,7 +463,7 @@ workflow commands menu would show the wrong workflow.
 menu could sometimes break.
 
 
-## cylc-ui-1.1.0 (Released 2022-03-23)
+## 1.1.0 (Released 2022-03-23)
 
 ### Enhancements
 
@@ -459,7 +471,7 @@ menu could sometimes break.
 commands menu from GScan (sidebar).
 
 
-## cylc-ui-1.0.0 (Released 2022-02-17)
+## 1.0.0 (Released 2022-02-17)
 
 ### Enhancements
 
@@ -486,7 +498,7 @@ or jobs now shows the relevant ID and status.
 menu would disappear when clicking on another task/cycle point/etc.
 
 
-## cylc-ui-0.6 (Released 2021-11-10)
+## 0.6 (Released 2021-11-10)
 
 ### Enhancements
 
@@ -516,7 +528,7 @@ commands in the commands menu.
 updating correctly & enable starting a workflow from stopped.
 
 
-## cylc-ui-0.5 (Released 2021-07-28)
+## 0.5 (Released 2021-07-28)
 
 ### Enhancements
 
@@ -586,7 +598,7 @@ fetches more data than what it needs when GScan + a view/component are used.
 forever if no workflows exist.
 
 
-## cylc-ui-0.4 (Released 2021-04-16)
+## 0.4 (Released 2021-04-16)
 
 ### Enhancements
 
@@ -598,7 +610,7 @@ Create a urls module to simplify how we concatenate strings to create
 URLs.
 
 
-## cylc-ui-0.3 (Released 2021-03-25)
+## 0.3 (Released 2021-03-25)
 
 Release 0.3 of Cylc UI.
 
@@ -701,7 +713,7 @@ None.
 None.
 
 
-## cylc-ui-0.2 (2020-07-14)
+## 0.2 (2020-07-14)
 
 Release 0.2 of Cylc UI.
 
@@ -794,6 +806,6 @@ of a user guide.
 None.
 
 
-## cylc-ui-0.1 (2019-09-18)
+## 0.1 (2019-09-18)
 
 Initial release of Cylc UI.
