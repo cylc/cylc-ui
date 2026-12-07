@@ -32,6 +32,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 </template>
 
 <script>
+import { markRaw } from 'vue'
 import * as echarts from 'echarts/core'
 import {
   CustomChart,
@@ -157,7 +158,7 @@ export default {
 
   methods: {
     initChart () {
-      this.chart = echarts.init(this.$refs.chartContainer)
+      this.chart = markRaw(echarts.init(this.$refs.chartContainer))
       this.updateChart()
     },
 

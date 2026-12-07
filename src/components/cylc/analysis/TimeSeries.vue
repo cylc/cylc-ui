@@ -103,6 +103,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 </template>
 
 <script>
+import { markRaw } from 'vue'
 import * as echarts from 'echarts/core'
 import { LineChart } from 'echarts/charts'
 import {
@@ -119,10 +120,13 @@ import {
   pick,
   union,
   uniq,
-  upperFirst,
 } from 'lodash'
 import gql from 'graphql-tag'
-import { formatDuration } from '@/utils/tasks'
+import {
+  getTimingOption,
+  formatUnits,
+  formatChartLabels,
+} from '@/utils/tasks'
 import {
   mdiChartLine,
   mdiMagnify,
@@ -156,6 +160,8 @@ const jobFields = [
   'queueTime',
   'runTime',
   'startedTime',
+  'maxRss',
+  'cpuTime',
 ]
 
 /** The one-off query which retrieves historical job timing statistics */
@@ -333,7 +339,7 @@ export default {
             const currentStartedTime = seriesData[job.name].data[job.cyclePoint].startedTime
             // Only add data if this job was run more recently than any existing data
             if (currentStartedTime === undefined || job.startedTime.localeCompare(currentStartedTime) === 1) {
-              time = job[`${this.timingOption}Time`]
+              time = job[getTimingOption(this.timingOption)]
               Object.assign(seriesData[job.name].data[job.cyclePoint], {
                 x: job.cyclePoint,
                 y: time,
@@ -366,7 +372,7 @@ export default {
             let result = `${params[0].axisValueLabel}<br/>`
             for (const p of params) {
               if (p.value) {
-                const y = formatDuration(p.value, { allowZeros: true })
+                const y = formatUnits(p.value, this.timingOption, { allowZeros: true })
                 const platform = this.series.find(s => s.name === p.seriesName).data.find(d => d.x === p.name)?.platform
                 result += `${p.marker} ${p.seriesName}: ${y} (${platform})<br/>`
               }
@@ -402,11 +408,11 @@ export default {
         yAxis: {
           type: 'value',
           min: this.showOrigin ? 0 : undefined,
-          name: upperFirst(this.timingOption) + ' time',
+          name: formatChartLabels(this.timingOption),
           nameLocation: 'middle',
           nameGap: 50,
           axisLabel: {
-            formatter: (value) => formatDuration(value, { allowZeros: true }),
+            formatter: (value) => formatUnits(value, this.timingOption, { allowZeros: true }),
           },
         },
         series: this.series.map(s => ({
@@ -422,7 +428,7 @@ export default {
   methods: {
     initCharts () {
       this._lastSeriesCount = 0
-      this.mainChart = echarts.init(this.$refs.mainChart)
+      this.mainChart = markRaw(echarts.init(this.$refs.mainChart))
       this.updateCharts()
     },
     updateCharts () {
@@ -435,7 +441,7 @@ export default {
       if (newCount !== this._lastSeriesCount) {
         const container = this.$refs.mainChart
         this.mainChart.dispose()
-        this.mainChart = echarts.init(container)
+        this.mainChart = markRaw(echarts.init(container))
       }
       this._lastSeriesCount = newCount
 

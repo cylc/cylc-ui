@@ -22,6 +22,29 @@ const stateSaveDelay = 100
 
 const sortedTasks = analysisTaskQuery.data.tasks.map(({ name }) => name).sort()
 
+/**
+ * Get the (first) BoxPlot component instance.
+ *
+ * ECharts draws onto a <canvas>, so we inspect the chart via its instance
+ * rather than the DOM. (Relies on Vue dev mode, as used by the e2e server.)
+ */
+function getBoxPlot () {
+  return cy.get('[data-cy=box-plot-chart]')
+    .should('be.visible')
+    .then(($el) => $el[0].__vueParentComponent.proxy)
+}
+
+/**
+ * Show the box plot tooltip for the given data index.
+ * @param {number} dataIndex
+ */
+function showBoxPlotTooltip (dataIndex) {
+  getBoxPlot()
+    .its('chart')
+    .should('exist')
+    .invoke('dispatchAction', { type: 'showTip', seriesIndex: 0, dataIndex })
+}
+
 describe('Analysis view', () => {
   const numTasks = sortedTasks.length
 
@@ -215,6 +238,45 @@ describe('Analysis view', () => {
           .should('have.length', 1)
           .should('be.visible')
       })
+      it('Should show Max RSS', () => {
+        cy
+          .get('#c-analysis-filter-task-timings')
+          .closest('.v-field')
+          .click()
+        cy
+          .get('.v-list-item')
+          .contains('Max RSS')
+          .click()
+        cy
+          .get('td')
+          .contains('MiB')
+          .should('be.visible')
+        cy
+          .get('.c-analysis table > tbody > tr')
+          .should('have.length', numTasks)
+          .should('be.visible')
+        cy
+          .get('[data-cy=total-cpu-time]')
+          .should('not.exist')
+      })
+      it('Should show CPU Time', () => {
+        cy
+          .get('#c-analysis-filter-task-timings')
+          .closest('.v-field')
+          .click()
+        cy
+          .get('.v-list-item')
+          .contains('CPU Time')
+          .click()
+        cy
+          .get('td')
+          .contains('00:00:10')
+          .should('be.visible')
+        cy
+          .get('[data-cy=total-cpu-time]')
+          .should('be.visible')
+          .contains('Total CPU Time: 00:10:00')
+      })
     })
   })
 
@@ -240,6 +302,39 @@ describe('Analysis view', () => {
         .get('canvas')
         .should('not.exist')
     })
+    it('Should show Max RSS', () => {
+      cy
+        .get('#c-analysis-filter-task-timings')
+        .closest('.v-field')
+        .click()
+      cy
+        .get('.v-list-item')
+        .contains('Max RSS')
+        .click()
+      getBoxPlot().should((vm) => {
+        const option = vm.chart.getOption()
+        expect(option.yAxis[0].data).to.have.length(numTasks)
+        expect(option.xAxis[0].name).to.equal('Max RSS')
+        expect(option.xAxis[0].axisLabel.formatter(20e6)).to.contain('MiB')
+      })
+    })
+    it('Should show CPU Time', () => {
+      cy
+        .get('#c-analysis-filter-task-timings')
+        .closest('.v-field')
+        .click()
+      cy
+        .get('.v-list-item')
+        .contains('CPU Time')
+        .click()
+      getBoxPlot().should((vm) => {
+        const option = vm.chart.getOption()
+        expect(option.yAxis[0].data).to.have.length(numTasks)
+        expect(option.xAxis[0].name).to.equal('CPU Time')
+        // CPU time is in milliseconds
+        expect(option.xAxis[0].axisLabel.formatter(10000)).to.equal('00:00:10')
+      })
+    })
 
     it('refreshes without getting bogus error', () => {
       cy.get('[data-cy=analysis-refresh-btn]')
@@ -254,10 +349,14 @@ describe('Analysis view', () => {
     })
 
     it('sorts the chart entries', () => {
-      // It's hard to check the order of the tasks in the chart,
-      // so we just check that the sort controls work
+      getBoxPlot().should((vm) => {
+        expect(vm.chart.getOption().yAxis[0].data).to.deep.equal(sortedTasks)
+      })
       cy.get('[data-cy=box-plot-sort]')
         .click()
+      getBoxPlot().should((vm) => {
+        expect(vm.chart.getOption().yAxis[0].data).to.deep.equal(sortedTasks.toReversed())
+      })
     })
   })
 
@@ -530,6 +629,31 @@ describe('Filters and Options save state', () => {
         .click()
         .get('[data-cy="box-plot-sort-select"]')
         .should('be.visible')
+    })
+    it('displays correct tooltip content for box plot', () => {
+      cy.get('.c-analysis [data-cy=box-plot-toggle]').click()
+      showBoxPlotTooltip(0)
+
+      // Check tooltip content
+      cy.get('.c-box-plot-tooltip')
+        .should('be.visible')
+        .should('contain', 'Maximum: 00:00:33')
+        .should('contain', 'Median')
+        .should('contain', 'Minimum')
+        .should('not.contain', 'Memory Allocated')
+
+      // Memory allocated is only shown for max RSS
+      cy.get('#c-analysis-filter-task-timings')
+        .closest('.v-field')
+        .click()
+      cy.get('.v-list-item')
+        .contains('Max RSS')
+        .click()
+      getBoxPlot().its('memAllocData').should('have.length', 3)
+      showBoxPlotTooltip(0)
+      cy.get('.c-box-plot-tooltip')
+        .should('be.visible')
+        .should('contain', 'Memory Allocated: 1.00 GiB')
     })
   })
 })
