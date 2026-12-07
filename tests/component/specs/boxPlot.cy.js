@@ -102,9 +102,9 @@ describe('BoxPlot', () => {
         itemsPerPage: 4,
       },
     }))
-    cy.get('[data-test=v-pagination-item]')
+    cy.get('[data-testid=v-pagination-item]')
       .should('have.length', 2)
-    cy.get('[data-test=v-pagination-next]')
+    cy.get('[data-testid=v-pagination-next]')
       .click()
     // After pagination, there should be 3 tasks displayed
     // The component calculates height based on number of tasks, so we can check that

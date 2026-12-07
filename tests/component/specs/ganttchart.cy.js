@@ -63,7 +63,7 @@ describe('GanttChart  correctly', () => {
     }))
     cy.get('.gantt-container canvas')
       .should('be.visible')
-    cy.get('[data-test="v-pagination-item"]')
+    cy.get('[data-testid="v-pagination-item"]')
       .should('have.length', 1)
   })
   it('paginates correctly', () => {
@@ -74,7 +74,7 @@ describe('GanttChart  correctly', () => {
         jobs,
       },
     }))
-    cy.get('[data-test="v-pagination-item"]')
+    cy.get('[data-testid="v-pagination-item"]')
       .should('have.length', 2)
     cy.get('.gantt-container canvas')
       .should('be.visible')

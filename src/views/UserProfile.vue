@@ -220,6 +220,22 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                   v-model="compactMode"
                 />
               </v-row>
+
+              <v-row no-gutters class="align-center wrap">
+                <v-col cols="3">
+                  <span>Maximum log lines</span>
+                </v-col>
+                <v-col cols="9">
+                  <v-text-field
+                    v-model.number="logMaxLines"
+                    type="number"
+                    :min="1"
+                    :max="logMaxLinesLimit"
+                    @blur="logMaxLines = normalizeLogMaxLines(logMaxLines)"
+                    data-cy="input-log-max-lines"
+                  />
+                </v-col>
+              </v-row>
             </v-container>
           </v-defaults-provider>
         </v-form>
@@ -229,14 +245,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 </template>
 
 <script>
-import { mapState } from 'vuex'
 import { mdiCog, mdiFormatFontSizeDecrease, mdiFormatFontSizeIncrease } from '@mdi/js'
 import {
   useCompactMode,
   useCyclePointsOrderDesc,
   useJobTheme,
+  useLogMaxLines,
   useReducedAnimation,
   useWorkflowWarnings,
+  normalizeLogMaxLines,
+  logMaxLinesLimit,
 } from '@/composables/localStorage'
 import { decreaseFontSize, getCurrentFontSize, increaseFontSize, resetFontSize } from '@/utils/font-size'
 import { workflowViews, useDefaultView } from '@/views/views.js'
@@ -244,6 +262,7 @@ import Job from '@/components/cylc/Job.vue'
 import JobState from '@/model/JobState.model'
 import { upperFirst } from 'lodash-es'
 import WarningIcon from '@/components/cylc/WarningIcon.vue'
+import { useUserService } from '@/services/user.service'
 
 // TODO: update where user preferences are stored after #335
 
@@ -256,20 +275,22 @@ export default {
   },
 
   setup () {
+    const { user } = useUserService()
+
     return {
+      user,
       defaultView: useDefaultView(),
       cyclePointsOrderDesc: useCyclePointsOrderDesc(),
       jobTheme: useJobTheme(),
       reducedAnimation: useReducedAnimation(),
       workflowWarnings: useWorkflowWarnings(),
       compactMode: useCompactMode(),
+      logMaxLines: useLogMaxLines(),
+      normalizeLogMaxLines,
+      logMaxLinesLimit,
       upperFirst,
       workflowViews,
     }
-  },
-
-  computed: {
-    ...mapState('user', ['user']),
   },
 
   methods: {

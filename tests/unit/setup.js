@@ -16,6 +16,13 @@
  */
 
 import { vi } from 'vitest'
+import { config } from '@vue/test-utils'
+import { User } from '@/model/User.model'
+
+config.global.provide = {
+  user: new User({ username: 'cylc', permissions: [], owner: 'owner' }),
+  versionInfo: { },
+}
 
 // ECharts renders onto a <canvas>, which is not supported by the happy-dom
 // test environment (it provides no 2D rendering context). Mock the core module
@@ -37,4 +44,3 @@ vi.mock('echarts/core', () => {
     init: vi.fn(() => createChartStub()),
   }
 })
-
