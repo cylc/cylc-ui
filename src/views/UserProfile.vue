@@ -145,7 +145,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                         v-for="state in $options.jobStates"
                         :key="state"
                       >
-                        <td>{{state}}</td>
+                        <td>{{ state }}</td>
                         <td
                           v-for="theme in $options.jobThemes"
                           :key="theme"
@@ -184,7 +184,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
               <v-row no-gutters class="align-center wrap">
                 <v-col cols="3">
                   <span>Warning icons (<WarningIcon
-                    :workflow="{node: {warningActive: true}}"
+                    :workflow="{ node: { warningActive: true } }"
                   />) in the workflows sidebar</span>
                 </v-col>
                 <v-checkbox
@@ -220,6 +220,22 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                   v-model="compactMode"
                 />
               </v-row>
+
+              <v-row no-gutters class="align-center wrap">
+                <v-col cols="3">
+                  <span>Maximum log lines</span>
+                </v-col>
+                <v-col cols="9">
+                  <v-text-field
+                    v-model.number="logMaxLines"
+                    type="number"
+                    :min="1"
+                    :max="logMaxLinesLimit"
+                    @blur="logMaxLines = normalizeLogMaxLines(logMaxLines)"
+                    data-cy="input-log-max-lines"
+                  />
+                </v-col>
+              </v-row>
             </v-container>
           </v-defaults-provider>
         </v-form>
@@ -234,8 +250,11 @@ import {
   useCompactMode,
   useCyclePointsOrderDesc,
   useJobTheme,
+  useLogMaxLines,
   useReducedAnimation,
   useWorkflowWarnings,
+  normalizeLogMaxLines,
+  logMaxLinesLimit,
 } from '@/composables/localStorage'
 import { decreaseFontSize, getCurrentFontSize, increaseFontSize, resetFontSize } from '@/utils/font-size'
 import { workflowViews, useDefaultView } from '@/views/views.js'
@@ -266,6 +285,9 @@ export default {
       reducedAnimation: useReducedAnimation(),
       workflowWarnings: useWorkflowWarnings(),
       compactMode: useCompactMode(),
+      logMaxLines: useLogMaxLines(),
+      normalizeLogMaxLines,
+      logMaxLinesLimit,
       upperFirst,
       workflowViews,
     }

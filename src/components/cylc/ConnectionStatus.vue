@@ -18,7 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 <template>
   <v-snackbar
     :model-value="offline"
-    :timeout=-1
+    :timeout="-1"
     color="red"
     location="top"
     :prepend-icon="mdiLanDisconnect"
