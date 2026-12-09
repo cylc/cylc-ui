@@ -56,7 +56,7 @@ import { ref, computed, inject, onBeforeMount } from 'vue'
 import { cloneDeep, isArray, isEqual, snakeCase, startCase } from 'lodash'
 import { VTextarea } from 'vuetify/components/VTextarea'
 import VuetifyConfig, { getComponentProps, RUNTIME_SETTING } from '@/components/graphqlFormGenerator/components/vuetify'
-import { findByName, mutate, mutationStatus } from '@/utils/aotf'
+import { byName, mutate, mutationStatus } from '@/utils/aotf'
 import GEnum from '@/components/graphqlFormGenerator/components/Enum.vue'
 
 const workflowService = inject('workflowService')
@@ -92,7 +92,7 @@ const props = defineProps({
 
 const { types } = workflowService.loadedGraphQLSchema
 
-const runtimeType = findByName(types, 'Runtime')
+const runtimeType = types.find(byName('Runtime'))
 const loading = ref(true)
 const model = ref({})
 /** Initial data immediately after each time the form is reset (does not need to be reactive). */
@@ -128,7 +128,7 @@ async function reset () {
   // Due to how broadcast works, we cannot rename the keys of/remove
   // pre-existing key-val settings, so mark as frozen
   for (const fieldName of Object.keys(newModel)) {
-    if (findByName(runtimeType.fields, fieldName).type.ofType?.name === RUNTIME_SETTING) {
+    if (runtimeType.fields.find(byName(fieldName)).type.ofType?.name === RUNTIME_SETTING) {
       for (const item of newModel[fieldName]) {
         item.frozenKey = true
       }
@@ -208,7 +208,7 @@ function getBroadcastData () {
  * @return {Object}
  */
 function getInputProps (fieldName) {
-  const gqlType = findByName(runtimeType.fields, fieldName).type
+  const gqlType = runtimeType.fields.find(byName(fieldName)).type
   return {
     gqlType,
     ...getComponentProps(gqlType, NamedTypes, VuetifyConfig.kinds),

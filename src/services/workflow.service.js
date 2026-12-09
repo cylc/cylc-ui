@@ -22,7 +22,7 @@ import { Subscription } from '@/model/Subscription.model'
 import {
   dummyMutations,
   extractFields,
-  findByName,
+  byName,
   getBaseType,
   getIntrospectionQuery,
   getMutationArgsFromTokens,
@@ -187,7 +187,7 @@ export class WorkflowService {
    */
   async getMutation (mutationName) {
     const { mutations } = await this.getGraphQLSchema()
-    return findByName(mutations, mutationName)
+    return mutations.find(byName(mutationName))
   }
 
   /**
@@ -200,9 +200,9 @@ export class WorkflowService {
    */
   async getQuery (queryName, argNames, fields) {
     const { queries, types } = await this.getGraphQLSchema()
-    const queryObj = findByName(queries, queryName)
+    const queryObj = queries.find(byName(queryName))
     const typeName = getBaseType(queryObj.type).name
-    const type = findByName(types, typeName)
+    const type = types.find(byName(typeName))
 
     return {
       name: queryName,

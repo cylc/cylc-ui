@@ -121,9 +121,9 @@ export function watchWithControl (source, callback, options = {}) {
  */
 export function useAsyncAction (callback) {
   const isLoading = ref(false)
-  const action = async () => {
+  const action = async (...params) => {
     isLoading.value = true
-    const result = await callback()
+    const result = await callback(...params)
     isLoading.value = false
     return result
   }

@@ -16,7 +16,7 @@
  */
 
 import { nextTick, ref, computed } from 'vue'
-import { vi } from 'vitest'
+import { expect, vi } from 'vitest'
 import {
   once,
   when,
@@ -166,11 +166,11 @@ describe('useAsyncAction', () => {
     })
     const [state, action] = useAsyncAction(callback)
     expect(state.value).toBe(false)
-    const actionPromise = action()
+    const actionPromise = action(42)
     expect(state.value).toBe(true)
     deferred.resolve()
     await actionPromise
     expect(state.value).toBe(false)
-    expect(callback).toHaveBeenCalledTimes(1)
+    expect(callback).toHaveBeenCalledExactlyOnceWith(42)
   })
 })

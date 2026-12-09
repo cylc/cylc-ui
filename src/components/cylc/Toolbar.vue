@@ -81,7 +81,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             v-else
             id="workflow-play-pause-button"
             :icon="isPaused ? icons.run : icons.pause"
-            :disabled="isPaused ? !permissions.resume : !permissions.pause"
+            :disabled="isStopping || (isPaused ? !permissions.resume : !permissions.pause)"
             :loading="pauseOrResumeRequested"
             @click="pauseOrResumeWorkflow()"
           />
@@ -109,7 +109,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             activator="#workflow-stop-dropdown-button"
             target="#workflow-stop-button"
           >
-            <v-card>
+            <v-card data-cy="stop-mode-menu">
               <v-list density="compact">
                 <v-list-subheader>Choose stop mode</v-list-subheader>
                 <v-skeleton-loader
@@ -132,6 +132,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                           size="small"
                           color="grey-darken-2"
                           density="comfortable"
+                          data-cy="default-stop-mode-chip"
                         />
                       </div>
                     </template>
@@ -159,6 +160,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                   text="More options"
                   class="flex-grow-1"
                   @click="openStopDialog()"
+                  data-cy="open-stop-dialog-btn"
                 />
               </v-card-actions>
             </v-card>
@@ -359,7 +361,7 @@ import { useDrawer } from '@/utils/drawer.js'
 import WorkflowState from '@/model/WorkflowState.model'
 import { useWorkflowVariables } from '@/mixins/graphql'
 import {
-  findByName,
+  byName,
   mutationStatus,
 } from '@/utils/aotf'
 import subscriptionComponentMixin from '@/mixins/subscriptionComponent'
@@ -474,7 +476,7 @@ export default {
         initiallyPaused ? 'resume' : 'pause', currentWorkflow.value.id
       )
       if (status === mutationStatus.SUCCEEDED) {
-        await until(() => initiallyPaused ? isRunning.value : isPaused.value)
+        await until(initiallyPaused ? isRunning : isPaused)
       }
     })
 
@@ -487,20 +489,19 @@ export default {
 
     const stopModes = computedAsync(async () => {
       const { types } = await workflowService.getGraphQLSchema()
-      return findByName(types, 'WorkflowStopMode').enumValues
+      return types.find(byName('WorkflowStopMode'))?.enumValues
     })
 
     const defaultStopMode = computedAsync(async () => {
       const { mutations } = await workflowService.getGraphQLSchema()
-      const mutation = findByName(mutations, 'stop')
-      return findByName(mutation.args, 'mode').defaultValue
+      return mutations.find(byName('stop'))?.args.find(byName('mode')).defaultValue
     })
 
     const stopDialog = useTemplateRef('stopDialog')
 
     async function openStopDialog () {
       const { mutations } = await workflowService.getGraphQLSchema()
-      const mutation = findByName(mutations, 'stop')
+      const mutation = mutations.find(byName('stop'))
       stopDialog.value.open({ cylcObject: currentWorkflow.value, mutation })
     }
 

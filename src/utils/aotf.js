@@ -342,16 +342,12 @@ export function tokenise (id) {
 }
 
 /**
- * Find the GraphQL object with the given name.
+ * Convenience function to be used in `Array.prototype.find()` for finding the GraphQL object with the given name.
  *
- * @export
- * @template {Object} T
- * @param {T[]} objs - List of GraphQL objects, which have a property 'name'
- * @param {string} name - Name to match
- * @return {T=}
+ * @param {string} name
  */
-export function findByName (objs, name) {
-  return objs.find(type => type.name === name)
+export function byName (name) {
+  return (type) => type.name === name
 }
 
 /**
@@ -372,11 +368,11 @@ export function extractFields (type, fields, types) {
     return null
   }
   return fields.map(field => {
-    const gqlField = findByName(type.fields, field.name)
+    const gqlField = type.fields.find(byName(field.name))
     if (!gqlField) {
       throw new Error(`No such field "${field.name}" on type "${type.name}"`)
     }
-    const fieldType = findByName(types, getBaseType(gqlField.type).name)
+    const fieldType = types.find(byName(getBaseType(gqlField.type).name))
     return {
       name: field.name,
       fields: extractFields(fieldType, field.fields, types),

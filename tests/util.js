@@ -26,9 +26,15 @@ import { routeLocationKey, routerKey } from 'vue-router'
  *   const deferred = new Deferred()
  *   deferred.promise.then(doSomething)
  *   deferred.resolve()
+ *   deferred.reset()
+ *   deferred.promise.then(doSomethingElse)
  */
 export class Deferred {
   constructor () {
+    this.reset()
+  }
+
+  reset () {
     this.promise = new Promise(resolve => {
       this.resolve = resolve
     })
@@ -56,6 +62,7 @@ export function getIDMap (filteredOutNodesCache) {
  */
 export function mockRoute (route = { params: { workflowName: 'test' } }) {
   config.global.provide[routeLocationKey] = route
+  config.global.mocks.$route = route
 }
 
 /**
@@ -77,9 +84,20 @@ export function mockWorkflowService (overrides = {}) {
     queries: [],
     ...pick(overrides, ['mutations', 'types', 'queries']),
   }
-  config.global.provide.workflowService = {
+  const ret = {
     getGraphQLSchema: async () => mockSchema,
     loadedGraphQLSchema: mockSchema,
     ...omit(overrides, ['mutations', 'types', 'queries']),
   }
+  config.global.provide.workflowService = ret
+  config.global.mocks.$workflowService = ret
+}
+
+/**
+ * Provide a mock user to use in tests.
+ *
+ * @param {import('@/model/User.model').User} user
+ */
+export function mockUser (user) {
+  config.global.provide.user = user
 }
