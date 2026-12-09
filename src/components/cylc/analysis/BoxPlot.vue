@@ -40,13 +40,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
       </v-btn>
     </div>
   </Teleport>
-  <VueApexCharts
-    type="boxPlot"
-    :options="chartOptions"
-    :series="series"
-    :height="105 + series[0].data.length * 60"
-    width="95%"
-    class="d-flex justify-center"
+  <div
+    ref="chart"
+    data-cy="box-plot-chart"
+    :style="{
+      height: `${100 + series[0].data.length * 50}px`,
+      width: '100%',
+    }"
+    class="flex-grow-1"
   />
   <v-pagination
     v-model="page"
@@ -55,33 +56,48 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     density="comfortable"
   />
 </template>
-
 <script>
-import { computed } from 'vue'
-import VueApexCharts from 'vue3-apexcharts'
+import { markRaw } from 'vue'
+import * as echarts from 'echarts/core'
+import { BoxplotChart, ScatterChart } from 'echarts/charts'
 import {
-  mdiDownload,
+  GridComponent,
+  TooltipComponent,
+  ToolboxComponent,
+} from 'echarts/components'
+import { CanvasRenderer } from 'echarts/renderers'
+import {
   mdiSortReverseVariant,
   mdiSortVariant,
 } from '@mdi/js'
 import { upperFirst } from 'lodash'
-import { formatDuration } from '@/utils/tasks'
+import {
+  formatRSS,
+  formatUnits,
+  getStatisticField,
+  getTimingOption,
+  formatChartLabels,
+  compare,
+  QUARTILE_INDEX,
+} from '@/utils/tasks'
 import { useReducedAnimation } from '@/composables/localStorage'
 import {
   initialOptions,
   updateInitialOptionsEvent,
   useInitialOptions,
 } from '@/utils/initialOptions'
-
+echarts.use([
+  BoxplotChart,
+  ScatterChart,
+  GridComponent,
+  TooltipComponent,
+  ToolboxComponent,
+  CanvasRenderer,
+])
 export default {
   name: 'BoxPlot',
-
-  components: {
-    VueApexCharts,
-  },
-
+  components: {},
   emits: [updateInitialOptionsEvent],
-
   props: {
     tasks: {
       type: Array,
@@ -106,177 +122,253 @@ export default {
       default: null,
     },
   },
-
   setup (props, { emit }) {
     /**
      * The 'sort by' state.
      * @type {import('vue').Ref<string>}
      */
     const sortBy = useInitialOptions('sortBy', { props, emit }, 'name')
-
     /**
      * The page number state.
      * @type {import('vue').Ref<number>}
      */
     const page = useInitialOptions('page', { props, emit }, 1)
-
     /**
-     * The sort descending/sscending state.
+     * The sort descending/ascending state.
      * @type {import('vue').Ref<boolean>}
      */
     const sortDesc = useInitialOptions('sortDesc', { props, emit }, false)
-
     const reducedAnimation = useReducedAnimation()
-
-    const chartOptions = computed(() => ({
-      chart: {
-        defaultLocale: 'en',
-        locales: [
-          {
-            name: 'en',
-            options: {
-              toolbar: {
-                exportToSVG: 'Download SVG',
-                exportToPNG: 'Download PNG',
-                menu: 'Download',
-              },
-            },
-          },
-        ],
-        animations: {
-          enabled: reducedAnimation.value ? false : props.animate,
-          easing: 'easeinout',
-          speed: 300,
-          animateGradually: {
-            enabled: true,
-            delay: 150,
-          },
-          dynamicAnimation: {
-            enabled: true,
-            speed: 350,
-          },
-        },
-        fontFamily: 'inherit',
-        toolbar: {
-          tools: {
-            download: `<svg class="w-100 h-100"><path d="${mdiDownload}"></path></svg>`,
-          },
-        },
-      },
-      tooltip: {
-        custom ({ seriesIndex, dataPointIndex, w }) {
-          const max = formatDuration(w.globals.seriesCandleC[seriesIndex][dataPointIndex], { allowZeros: true })
-          const q3 = formatDuration(w.globals.seriesCandleL[seriesIndex][dataPointIndex], { allowZeros: true })
-          const med = formatDuration(w.globals.seriesCandleM[seriesIndex][dataPointIndex], { allowZeros: true })
-          const q1 = formatDuration(w.globals.seriesCandleH[seriesIndex][dataPointIndex], { allowZeros: true })
-          const min = formatDuration(w.globals.seriesCandleO[seriesIndex][dataPointIndex], { allowZeros: true })
-          return `
-            <div class="pa-2">
-              <div>Maximum: ${max}</div>
-              <div>Q3: ${q3} </div>
-              <div>Median: ${med}</div>
-              <div>Q1: ${q1}</div>
-              <div>Minimum: ${min}</div>
-            </div>
-          `
-        },
-      },
-      plotOptions: {
-        bar: {
-          horizontal: true,
-        },
-        boxPlot: {
-          colors: {
-            upper: '#6DD5C2',
-            lower: '#6AA4F1',
-          },
-        },
-      },
-      xaxis: {
-        title: {
-          text: `${upperFirst(props.timingOption)} time`,
-        },
-        labels: {
-          formatter: (value) => formatDuration(value, { allowZeros: true }),
-        },
-      },
-    }))
-
     return {
       sortBy,
       page,
       sortDesc,
-      chartOptions,
+      reducedAnimation,
     }
   },
-
-  computed: {
-    series () {
-      const sortedTasks = [...this.tasks].sort(this.compare)
-      const startIndex = Math.max(0, this.itemsPerPage * (this.page - 1))
-      const endIndex = Math.min(sortedTasks.length, startIndex + this.itemsPerPage)
-
-      const data = []
-      for (let i = startIndex; i < endIndex; i++) {
-        data.push({
-          x: sortedTasks[i].name,
-          y: [
-            sortedTasks[i][`min${upperFirst(this.timingOption)}Time`],
-            sortedTasks[i][`${this.timingOption}Quartiles`][0],
-            sortedTasks[i][`${this.timingOption}Quartiles`][1],
-            sortedTasks[i][`${this.timingOption}Quartiles`][2],
-            sortedTasks[i][`max${upperFirst(this.timingOption)}Time`],
-          ],
-        })
-      }
-      return [{ data }]
-    },
-
-    numPages () {
-      return Math.ceil(this.tasks.length / this.itemsPerPage) || 1
-    },
-
-    sortChoices () {
-      return [
-        { title: 'Task name', value: 'name' },
-        { title: 'Platform', value: 'platform' },
-        { title: 'Count', value: 'count' },
-        { title: `Mean ${this.timingOption} time`, value: `mean${upperFirst(this.timingOption)}Time` },
-        { title: `Median ${this.timingOption} time`, value: `median${upperFirst(this.timingOption)}Time` },
-        { title: `Min ${this.timingOption} time`, value: `min${upperFirst(this.timingOption)}Time` },
-        { title: `Max ${this.timingOption} time`, value: `max${upperFirst(this.timingOption)}Time` },
-      ]
-    },
+  data () {
+    return {
+      chart: null,
+    }
   },
-
+  mounted () {
+    this.$nextTick(() => {
+      this.initChart()
+    })
+    this.resizeObserver = new ResizeObserver(() => {
+      this.chart?.resize()
+      this.updateChart()
+    })
+    this.resizeObserver.observe(this.$refs.chart)
+    window.addEventListener('resize', this.handleResize)
+  },
+  beforeUnmount () {
+    this.resizeObserver?.disconnect()
+    window.removeEventListener('resize', this.handleResize)
+    this.chart?.dispose()
+  },
   watch: {
+    series: {
+      handler: 'updateChart',
+      deep: true,
+    },
+    chartOptions: 'updateChart',
     numPages () {
       // Clamp page number
       this.page = Math.min(this.numPages, this.page)
     },
-  },
-
-  methods: {
-    /**
-     * @param {string|number} a
-     * @param {string|number} b
-     * @returns {number}
-     */
-    compare (a, b) {
-      const ret = a[this.sortBy] < b[this.sortBy] ? -1 : 1
-      return this.sortDesc ? -ret : ret
+    timingOption: {
+      handler () {
+        // Keep the same statistic for the new metric,
+        // e.g. 'medianRunTime' -> 'medianCpuTime'
+        if (this.sortChoices.some(({ value }) => value === this.sortBy)) {
+          return
+        }
+        const statistic = this.sortBy?.match(/^(mean|median|min|max|stdDev)[A-Z]/)?.[1]
+        this.sortBy = statistic
+          ? statistic + upperFirst(getTimingOption(this.timingOption))
+          : 'name'
+      },
+      immediate: true,
     },
   },
-
+  computed: {
+    /**
+     * The tasks on the current page, in sorted order.
+     *
+     * Shared by the box plot series and the memory allocated markers so
+     * that the markers are always drawn against the right tasks.
+     * @type {Object[]}
+     */
+    currentTasks () {
+      const sortedTasks = this.tasks.toSorted(
+        (a, b) => compare(a, b, this.sortBy, this.sortDesc)
+      )
+      const startIndex = Math.max(0, this.itemsPerPage * (this.page - 1))
+      return sortedTasks.slice(startIndex, startIndex + this.itemsPerPage)
+    },
+    /**
+     * Memory allocated markers (only shown for max RSS).
+     * @type {Array<[number, string]>}
+     */
+    memAllocData () {
+      if (this.timingOption !== 'maxRss') {
+        return []
+      }
+      return this.currentTasks
+        .filter((task) => task.memAlloc > 0)
+        .map((task) => [task.memAlloc, task.name])
+    },
+    chartOptions () {
+      return {
+        animation: !this.reducedAnimation && this.animate,
+        tooltip: {
+          trigger: 'item',
+          className: 'c-box-plot-tooltip',
+          formatter: (params) => this.tooltipFormatter(params),
+        },
+        grid: {
+          left: '0%',
+          right: '5%',
+          top: '3%',
+          bottom: '12%',
+          containLabel: true,
+        },
+        toolbox: {
+          feature: {
+            saveAsImage: { title: 'Download' },
+          },
+        },
+        xAxis: {
+          type: 'value',
+          name: formatChartLabels(this.timingOption),
+          nameLocation: 'middle',
+          nameGap: 30,
+          scale: true,
+          // Start from zero when showing memory allocated, for context
+          min: this.memAllocData.length ? 0 : undefined,
+          axisLabel: {
+            formatter: (value) => formatUnits(value, this.timingOption, { allowZeros: true }),
+          },
+        },
+        yAxis: {
+          type: 'category',
+          data: this.series[0].data.map(d => d.x),
+          axisLabel: {
+            interval: 0,
+            overflow: 'truncate',
+            width: 150,
+          },
+        },
+        series: [
+          {
+            name: 'boxPlot',
+            type: 'boxplot',
+            data: this.series[0].data.map(d => d.y),
+            itemStyle: {
+              color: '#6AA4F1',
+              borderColor: '#6DD5C2',
+            },
+          },
+          {
+            // Vertical red line marking the memory allocated
+            name: 'memAlloc',
+            type: 'scatter',
+            data: this.memAllocData,
+            symbol: 'rect',
+            symbolSize: [3, 30],
+            itemStyle: {
+              color: '#E53935',
+            },
+            z: 10,
+          },
+        ],
+      }
+    },
+    series () {
+      const quartilesKey = getStatisticField('quartiles', this.timingOption)
+      const data = this.currentTasks.map((task) => {
+        const quartiles = task[quartilesKey] ?? []
+        return {
+          x: task.name,
+          y: [
+            quartiles[QUARTILE_INDEX.min],
+            quartiles[QUARTILE_INDEX.q1],
+            quartiles[QUARTILE_INDEX.median],
+            quartiles[QUARTILE_INDEX.q3],
+            quartiles[QUARTILE_INDEX.max],
+          ],
+        }
+      })
+      return [{ data }]
+    },
+    numPages () {
+      return Math.ceil(this.tasks.length / this.itemsPerPage) || 1
+    },
+    sortChoices () {
+      // The metric is already shown in the timing option dropdown, so
+      // don't repeat it here (avoids e.g. "Min Max RSS")
+      const metric = upperFirst(getTimingOption(this.timingOption))
+      return [
+        { title: 'Task name', value: 'name' },
+        { title: 'Platform', value: 'platform' },
+        { title: 'Count', value: 'count' },
+        { title: 'Mean', value: `mean${metric}` },
+        { title: 'Median', value: `median${metric}` },
+        { title: 'Min', value: `min${metric}` },
+        { title: 'Max', value: `max${metric}` },
+        { title: 'Std Dev', value: `stdDev${metric}` },
+      ]
+    },
+  },
+  methods: {
+    initChart () {
+      this.chart = markRaw(echarts.init(this.$refs.chart))
+      this.updateChart()
+    },
+    updateChart () {
+      if (!this.chart) return
+      this.chart.setOption(this.chartOptions, true)
+    },
+    handleResize () {
+      this.chart?.resize()
+    },
+    /**
+     * Format the tooltip for a box plot item or memory allocated marker.
+     *
+     * @param {Object} params - ECharts tooltip formatter params.
+     * @returns {string} HTML
+     */
+    tooltipFormatter (params) {
+      if (params.seriesName === 'memAlloc') {
+        return `<div class="pa-2">Memory Allocated: ${formatRSS(params.value[0])}</div>`
+      }
+      // ECharts prepends the category index to the box plot values
+      const [min, q1, med, q3, max] = params.value.slice(1)
+        .map((value) => formatUnits(value, this.timingOption, { allowZeros: true }))
+      const memAlloc = this.timingOption === 'maxRss'
+        ? formatRSS(this.currentTasks[params.dataIndex]?.memAlloc || null)
+        : null
+      return `
+        <div class="pa-2">
+          <div>Minimum: ${min}</div>
+          <div>Q1: ${q1}</div>
+          <div>Median: ${med}</div>
+          <div>Q3: ${q3}</div>
+          <div>Maximum: ${max}</div>
+          ${memAlloc ? `<div>Memory Allocated: ${memAlloc}</div>` : ''}
+        </div>
+      `
+    },
+  },
   icons: {
-    sortAsc: mdiSortReverseVariant,
-    sortDesc: mdiSortVariant,
+    sortAsc: mdiSortVariant,
+    sortDesc: mdiSortReverseVariant,
   },
 }
 </script>
-
 <style>
-.apexcharts-text {
+.echarts-text {
   font-size: 0.9rem;
 }
 </style>

@@ -26,42 +26,30 @@ const task1 = {
   name: 'a_test_task',
   platform: 'localhost',
   count: 5,
+  totalTimeQuartiles: [68, 78, 97, 101, 110],
   meanTotalTime: 90,
   stdDevTotalTime: 15,
-  minTotalTime: 68,
-  totalQuartiles: [78, 97, 101],
-  maxTotalTime: 110,
+  runTimeQuartiles: [66, 77, 95, 99, 108],
   meanRunTime: 89,
   stdDevRunTime: 15,
-  minRunTime: 66,
-  runQuartiles: [77, 95, 99],
-  maxRunTime: 108,
+  queueTimeQuartiles: [1, 2, 2, 2, 2],
   meanQueueTime: 1,
   stdDevQueueTime: 0,
-  minQueueTime: 1,
-  queueQuartiles: [2, 2, 2],
-  maxQueueTime: 2,
 }
 
 const task2 = {
   name: 'another_test_task',
   platform: 'xcf',
   count: 1,
+  totalTimeQuartiles: [60, 80, 105, 135, 145],
   meanTotalTime: 135,
   stdDevTotalTime: 0.5,
-  minTotalTime: 60,
-  totalQuartiles: [80, 105, 135],
-  maxTotalTime: 145,
+  runTimeQuartiles: [60, 80, 105, 135, 145],
   meanRunTime: 105,
   stdDevRunTime: 0.5,
-  minRunTime: 60,
-  runQuartiles: [80, 105, 135],
-  maxRunTime: 145,
+  queueTimeQuartiles: [60, 80, 105, 135, 145],
   meanQueueTime: 30,
   stdDevQueueTime: 0.5,
-  minQueueTime: 60,
-  queueQuartiles: [80, 105, 135],
-  maxQueueTime: 145,
 }
 
 const mountOpts = {
@@ -80,37 +68,112 @@ const mountOpts = {
 describe('BoxPlot', () => {
   it('renders', () => {
     // see: https://on.cypress.io/mounting-vue
-    cy.mount(BoxPlot, merge(mountOpts, {
+    cy.mount(BoxPlot, merge({}, mountOpts, {
       props: {
         tasks: [task1, task2],
       },
     }))
     // Make sure the chart is shown
-    cy.get('.vue-apexcharts')
+    cy.get('canvas')
       .should('be.visible')
-      .contains('a_test_task')
-      .get('.vue-apexcharts')
-      .contains('another_test_task')
   })
 
   it('paginates', () => {
     // see: https://on.cypress.io/mounting-vue
-    cy.mount(BoxPlot, merge(mountOpts, {
+    const tasks = Array.from(Array(7).keys(), (i) => ({
+      ...task1,
+      name: `task_${i}`,
+    }))
+    cy.mount(BoxPlot, merge({}, mountOpts, {
       props: {
-        tasks: Array.from(Array(7).keys(), (i) => ({
-          ...task1,
-          name: `task_${i}`,
-        })),
+        tasks,
         itemsPerPage: 4,
       },
     }))
-    cy.get('.apexcharts-yaxis title')
-      .should('have.length', 4)
-      .get('[data-testid=v-pagination-item]')
+    cy.get('[data-testid=v-pagination-item]')
       .should('have.length', 2)
-      .get('[data-testid=v-pagination-next]')
+    cy.get('[data-testid=v-pagination-next]')
       .click()
-      .get('.apexcharts-yaxis title')
-      .should('have.length', 3)
+    // After pagination, there should be 3 tasks displayed
+    // The component calculates height based on number of tasks, so we can check that
+    cy.get('[style*="height: 250px"]') // 100 + 3 * 50
+  })
+  it('shows tooltip', () => {
+    // see: https://on.cypress.io/mounting-vue
+    cy.mount(BoxPlot, merge({}, mountOpts, {
+      props: {
+        tasks: [task1, task2],
+      },
+    })).as('component')
+    cy.get('canvas')
+      .should('be.visible')
+    // ECharts draws onto a canvas, so trigger the tooltip programmatically
+    cy.get('@component').its('wrapper.vm.chart')
+      .should('exist')
+      .invoke('dispatchAction', { type: 'showTip', seriesIndex: 0, dataIndex: 0 })
+    cy.get('.c-box-plot-tooltip')
+      .should('be.visible')
+      .should('contain', 'Minimum: 00:01:08')
+      .should('contain', 'Median: 00:01:37')
+      .should('contain', 'Maximum: 00:01:50')
+      .should('not.contain', 'Memory Allocated')
+  })
+
+  it('shows memory allocated for max RSS', () => {
+    const memAlloc = 1073741824 // 1 GiB
+    cy.mount(BoxPlot, merge({}, mountOpts, {
+      props: {
+        tasks: [
+          { ...task1, maxRssQuartiles: [1e8, 2e8, 3e8, 4e8, 5e8], memAlloc },
+          { ...task2, maxRssQuartiles: [1e8, 2e8, 3e8, 4e8, 5e8], memAlloc: 0 },
+        ],
+        timingOption: 'maxRss',
+      },
+    })).as('component')
+    cy.get('canvas')
+      .should('be.visible')
+    // Only tasks with a memory allocation get a marker
+    cy.get('@component').its('wrapper.vm.memAllocData')
+      .should('deep.equal', [[memAlloc, task1.name]])
+    cy.get('@component').its('wrapper.vm.chart')
+      .should('exist')
+      .invoke('dispatchAction', { type: 'showTip', seriesIndex: 0, dataIndex: 0 })
+    cy.get('.c-box-plot-tooltip')
+      .should('be.visible')
+      .should('contain', 'Median: 286 MiB')
+      .should('contain', 'Memory Allocated: 1.00 GiB')
+  })
+
+  it('keeps sorting by the same statistic when the metric changes', () => {
+    cy.mount(BoxPlot, merge({}, mountOpts, {
+      props: {
+        tasks: [task1, task2],
+        initialOptions: { sortBy: 'medianTotalTime' },
+      },
+    })).as('component')
+    cy.get('@component').its('wrapper.vm.sortBy')
+      .should('equal', 'medianTotalTime')
+    cy.get('@component').then(({ wrapper }) => {
+      wrapper.setProps({ timingOption: 'cpuTime' })
+    })
+    cy.get('@component').its('wrapper.vm.sortBy')
+      .should('equal', 'medianCpuTime')
+    cy.get('@component').then(({ wrapper }) => {
+      wrapper.setProps({ timingOption: 'maxRss' })
+    })
+    cy.get('@component').its('wrapper.vm.sortBy')
+      .should('equal', 'medianMaxRss')
+  })
+
+  it('corrects a sort field for a different metric on mount', () => {
+    cy.mount(BoxPlot, merge({}, mountOpts, {
+      props: {
+        tasks: [task1, task2],
+        timingOption: 'run',
+        initialOptions: { sortBy: 'stdDevTotalTime' },
+      },
+    })).as('component')
+    cy.get('@component').its('wrapper.vm.sortBy')
+      .should('equal', 'stdDevRunTime')
   })
 })
