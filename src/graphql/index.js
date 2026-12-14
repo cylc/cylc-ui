@@ -51,7 +51,7 @@ export function createGraphQLUrls () {
   }
 }
 
-export const maxSocketRetryAttempts = 5
+export const maxSocketRetryAttempts = 6
 
 /**
  * Create a subscription client.
@@ -66,6 +66,7 @@ export function createSubscriptionClient (url) {
     url,
     lazy: false,
     retryAttempts: maxSocketRetryAttempts,
+    shouldRetry: (errOrCloseEvent) => true,
     on: {
       connecting (isRetry) {
         if (isRetry) retryAttempts++
@@ -84,7 +85,9 @@ export function createSubscriptionClient (url) {
       },
       error (error) {
         console.error(error)
-        store.commit('SET_OFFLINE', true)
+        if (!store.state.offline) {
+          store.commit('SET_OFFLINE', true)
+        }
       },
     },
     generateID: (payload) => uniqueId(payload.operationName),

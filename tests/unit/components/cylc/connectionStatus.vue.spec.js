@@ -49,6 +49,10 @@ describe('Connection Status component', () => {
     })
   })
 
+  afterEach(() => {
+    sinon.restore()
+  })
+
   it('shows "connecting" until connected', async () => {
     // Initially, the snackbar should not be visible
     expect(getSnackbar()).toBeNull()
@@ -74,7 +78,9 @@ describe('Connection Status component', () => {
     expect(getSnackbar()).toBeNull()
   })
 
-  it('shows "connection lost" when socket closed by server', async () => {
+  it('shows "connecting" until retries are exhausted', async () => {
+    sinon.stub(console, 'error')
+
     hooks.connected()
     await nextTick()
     expect(getSnackbar()).toBeNull()
@@ -84,25 +90,17 @@ describe('Connection Status component', () => {
     await nextTick()
     expect(getSnackbar()).toEqual('Connecting...')
 
-    // Reconnection attempt unsuccessful due to server being unavailable
-    hooks.connecting(false)
-    sinon.stub(console, 'error')
-    hooks.error()
-    sinon.restore()
-    await nextTick()
-    expect(getSnackbar()).toEqual('Connection lost')
-  })
-
-  it('shows "connecting" until retries are exhausted', async () => {
     for (let i = 1; i < maxSocketRetryAttempts; i++) {
       hooks.connecting(true)
       hooks.closed()
+      hooks.error() // error comes from browser WS connect failure
       await nextTick()
       expect(getSnackbar()).toEqual('Connecting...')
     }
 
     hooks.connecting(true)
     hooks.closed()
+    hooks.error()
     await nextTick()
     expect(getSnackbar()).toEqual('Connection lost')
   })
