@@ -101,7 +101,8 @@
       "groupName": "eslint packages",
       "matchPackageNames": [
         "/^@?eslint/",
-        "*-eslint-parser"
+        "*-eslint-parser",
+        "neostandard"
       ],
       "automerge": true,
       "extends": [
