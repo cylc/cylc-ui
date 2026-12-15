@@ -102,6 +102,6 @@ describe('Connection Status component', () => {
     hooks.closed()
     hooks.error()
     await nextTick()
-    expect(getSnackbar()).toEqual('Connection lost')
+    expect(getSnackbar()).toEqual('Connection lost - try refreshing the page')
   })
 })

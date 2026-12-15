@@ -48,6 +48,6 @@ const connecting = computed(() => store.state.offline === -1)
 
 const message = computed((prev) => {
   if (!store.state.offline) return prev
-  return connecting.value ? 'Connecting...' : 'Connection lost'
+  return connecting.value ? 'Connecting...' : 'Connection lost - try refreshing the page'
 })
 </script>
