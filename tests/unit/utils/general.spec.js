@@ -15,7 +15,7 @@
  */
 
 import { describe, it, expect } from 'vitest'
-import { discardFromArray, stripTimestamp } from '@/utils/general'
+import { discardFromArray, stripTimestamp, nonCryptoHash } from '@/utils/general'
 
 describe('discardFromArray', () => {
   const arrOfObjs = [{ id: 1 }, { id: 2 }, { id: 3 }]
@@ -49,5 +49,14 @@ describe('stripTimestamp', () => {
   ])('$line', ({ line, expected }) => {
     expected ??= line
     expect(stripTimestamp(line)).toEqual(expected)
+  })
+})
+
+describe('nonCryptoHash', () => {
+  it.each([
+    ['foo', 101574],
+    ['', 0],
+  ])('Converts a string to a stable hash: %o -> %i', (str, expected) => {
+    expect(nonCryptoHash(str)).toBe(expected)
   })
 })

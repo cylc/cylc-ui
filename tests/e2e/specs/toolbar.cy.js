@@ -18,7 +18,7 @@
 import { mutationStatus } from '@/utils/aotf'
 import { Deferred } from '$tests/util'
 
-describe('Toolbar component', () => {
+describe('App toolbar', () => {
   it('displays workflow controls for existing workflows and hidden otherwise', () => {
     // Start at the dashboard
     cy.visit('/#/')
@@ -50,7 +50,7 @@ describe('Toolbar component', () => {
   })
 })
 
-describe('Toolbar Component authenticated user', () => {
+describe('Authenticated user', () => {
   beforeEach(() => {
     cy.intercept('/cylc/userprofile', {
       body: {
@@ -73,6 +73,82 @@ describe('Toolbar Component authenticated user', () => {
       .get('#core-app-bar')
       .get('.v-avatar')
       .should('have.text', 'U')
+  })
+})
+
+describe('Stop button/dropdown', () => {
+  function captureStopMutation (defer = true) {
+    const mutations = []
+    const deferred = defer ? new Deferred() : undefined
+    cy.window().its('app.$workflowService').then((service) => {
+      // mock the workflow service's mutate method to catch high-level calls
+      service.mutate = async (name, id, args) => {
+        switch (name) {
+          case 'stop':
+            mutations.push(args.mode)
+            if (deferred) await deferred.promise
+            return [mutationStatus.SUCCEEDED, '']
+          default:
+            throw new Error('This mutation is not mocked by the tests')
+        }
+      }
+    })
+    return { mutations, deferred }
+  }
+
+  beforeEach(() => {
+    cy.visit('/#/workspace/one')
+  })
+
+  it('shows loading spinner and disables as appropriate', () => {
+    const { mutations, deferred } = captureStopMutation()
+    cy.get('#workflow-stop-button:not([aria-busy])')
+      .click()
+      .should('have.attr', 'aria-busy') // loading spinner
+      .then(() => {
+        expect(mutations).to.have.length(1)
+      })
+    // Can still open dropdown while awaiting stop result
+    cy.get('#workflow-stop-dropdown-button:not([aria-busy])')
+      .click()
+      .get('[data-cy=stop-mode-menu]')
+      .find('[data-cy=default-stop-mode-chip]')
+      .click()
+      .get('[data-cy=stop-mode-menu]')
+      .should('not.exist')
+      .then(() => {
+        expect(mutations).to.have.length(2)
+      })
+      .get('#workflow-stop-button[aria-busy]')
+      .then(() => {
+        deferred.resolve()
+        deferred.reset()
+      })
+      .get('#workflow-stop-button:not([aria-busy])')
+    // Clicking a mode from the dropdown also causes main stop button to have loading spinner
+    cy.get('#workflow-stop-dropdown-button')
+      .click()
+      .get('[data-cy=stop-mode-menu] [role=listitem]:first')
+      .click()
+      .get('#workflow-stop-button[aria-busy]')
+  })
+
+  it('has multiple stop modes in dropdown and links to dialog', () => {
+    const { mutations } = captureStopMutation(false)
+    cy.get('#workflow-stop-dropdown-button')
+      .click()
+      .get('[data-cy=stop-mode-menu]')
+      .contains('Now')
+      .click()
+      .then(() => {
+        expect(mutations).to.deep.equal(['Now'])
+      })
+    cy.get('#workflow-stop-dropdown-button')
+      .click()
+      .get('[data-cy=stop-mode-menu]')
+      .find('[data-cy=open-stop-dialog-btn]')
+      .click()
+      .get('[role=dialog] .c-mutation')
   })
 })
 
