@@ -23,7 +23,7 @@ import eslint from 'vite-plugin-eslint'
 import IstanbulPlugin from 'vite-plugin-istanbul'
 import dns from 'dns'
 import path from 'path'
-import pkg from './package.json'
+import pkg from './package.json' with { type: 'json' }
 
 // Workaround https://github.com/cypress-io/cypress/issues/25397
 dns.setDefaultResultOrder('ipv4first')
@@ -121,15 +121,16 @@ export default defineConfig(({ command, mode }) => {
     },
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version),
-      // Allow vue devtools to work when runing vite build:
+      // Allow vue devtools to work when running vite build:
       __VUE_PROD_DEVTOOLS__: mode !== 'production',
     },
     // Unit test specific config:
     test: {
       include: ['./tests/unit/**/*.spec.{js,ts}'],
-      environment: 'jsdom',
+      environment: 'happy-dom',
       // Disable isolation to speed up tests, however this means you should be careful to avoid pollution of globals:
       isolate: false,
+      pool: 'threads', // slightly faster than default forks
       globals: true, // auto-import `describe`, `it`, `beforeEach` etc.
       setupFiles: ['./tests/unit/setup.js'],
       restoreMocks: true,

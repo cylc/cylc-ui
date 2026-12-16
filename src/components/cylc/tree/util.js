@@ -15,19 +15,14 @@
  */
 
 export function getNodeChildren (node, cyclePointsOrderDesc, flat) {
-  // returns child nodes folling the family tree and following sort order
+  // returns child nodes following the family tree and following sort order
   if (node.type === 'workflow' && !cyclePointsOrderDesc) {
     // a user configuration has configured the sort order for cycle points to
     // be reversed
-    return [...node.children].reverse()
+    return node.children.toReversed()
   } else if (node.type === 'cycle' && !flat) {
     // display tasks in the inheritance tree
-    if (node.familyTree?.length) {
-      const rootFamily = node.familyTree[0]
-      return rootFamily.children
-    } else {
-      return []
-    }
+    return node.rootFamily?.children ?? []
   }
   return node.children
 }

@@ -69,7 +69,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                   <Task
                     :task="{
                       state: state.name,
-                      task: {meanElapsedTime: 30},
+                      task: { meanElapsedTime: 30 },
                     }"
                     :startTime="String(Date.now())"
                   />
@@ -102,9 +102,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
           </v-card-title>
           <v-card-text>
             <p>
-              Tasks can be configured to skip rather than run. These tasks are
-              marked with a special icon proving they are not otherwise held
-              back from running by some other factor (e.g, if they are held).
+              Tasks can be configured to run in skip mode, which automatically
+              completes outputs without running a real job. These tasks
+              are marked with a special "fast forward" icon providing they are not
+              otherwise held back from running (e.g, if they are held).
             </p>
             <v-list
               lines="three"
@@ -113,7 +114,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <template v-slot:prepend>
                   <Task
                     style="font-size: 2em;"
-                    :task="{state: 'waiting', runtime: { runMode: 'Skip' }}"
+                    :task="{ state: 'waiting', runtime: { runMode: 'Skip' } }"
                     class="mr-4"
                   />
                 </template>
@@ -198,7 +199,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <template v-slot:prepend>
                   <task
                     style="font-size: 2em;"
-                    :task="{state: 'waiting'}"
+                    :task="{ state: 'waiting' }"
                     class="mr-4"
                   />
                 </template>
@@ -215,7 +216,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <template v-slot:prepend>
                   <task
                     style="font-size: 2em;"
-                    :task="{state: 'waiting', isHeld: true}"
+                    :task="{ state: 'waiting', isHeld: true }"
                     class="mr-4"
                   />
                 </template>
@@ -232,7 +233,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <template v-slot:prepend>
                   <task
                     style="font-size: 2em;"
-                    :task="{state: 'waiting', isRunahead: true}"
+                    :task="{ state: 'waiting', isRunahead: true }"
                     class="mr-4"
                   />
                 </template>
@@ -248,7 +249,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <template v-slot:prepend>
                   <task
                     style="font-size: 2em;"
-                    :task="{state: 'waiting', isQueued: true}"
+                    :task="{ state: 'waiting', isQueued: true }"
                     class="mr-4"
                   />
                 </template>
@@ -264,7 +265,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <template v-slot:prepend>
                   <task
                     style="font-size: 2em;"
-                    :task="{state: 'waiting', isRetry: true}"
+                    :task="{ state: 'waiting', isRetry: true }"
                     class="mr-4"
                   />
                 </template>
@@ -281,7 +282,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <template v-slot:prepend>
                   <task
                     style="font-size: 2em;"
-                    :task="{state: 'waiting', isWallclock: true}"
+                    :task="{ state: 'waiting', isWallclock: true }"
                     class="mr-4"
                   />
                 </template>
@@ -296,7 +297,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <template v-slot:prepend>
                   <task
                     style="font-size: 2em;"
-                    :task="{state: 'waiting', isXtriggered: true}"
+                    :task="{ state: 'waiting', isXtriggered: true }"
                     class="mr-4"
                   />
                 </template>
