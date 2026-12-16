@@ -189,12 +189,10 @@ describe('Analysis view', () => {
           .should('be.visible')
       })
       it('Should show Max RSS', () => {
-        cy
-          .get('#c-analysis-filter-task-timings')
-          .closest('.v-field')
+        cy.get('[data-cy=analysis-filter-task-timings]')
           .click()
-        cy
-          .get('.v-list-item')
+          .getDropdownMenu()
+          .find('.v-list-item')
           .contains('Max RSS')
           .click()
         cy
@@ -210,12 +208,10 @@ describe('Analysis view', () => {
           .should('not.exist')
       })
       it('Should show CPU Time', () => {
-        cy
-          .get('#c-analysis-filter-task-timings')
-          .closest('.v-field')
+        cy.get('[data-cy=analysis-filter-task-timings]')
           .click()
-        cy
-          .get('.v-list-item')
+          .getDropdownMenu()
+          .find('.v-list-item')
           .contains('CPU Time')
           .click()
         cy
@@ -253,12 +249,10 @@ describe('Analysis view', () => {
         .should('not.exist')
     })
     it('Should show Max RSS', () => {
-      cy
-        .get('#c-analysis-filter-task-timings')
-        .closest('.v-field')
+      cy.get('[data-cy=analysis-filter-task-timings]')
         .click()
-      cy
-        .get('.v-list-item')
+        .getDropdownMenu()
+        .find('.v-list-item')
         .contains('Max RSS')
         .click()
       cy
@@ -270,12 +264,10 @@ describe('Analysis view', () => {
         .should('be.visible')
     })
     it('Should show CPU Time', () => {
-      cy
-        .get('#c-analysis-filter-task-timings')
-        .closest('.v-field')
+      cy.get('[data-cy=analysis-filter-task-timings]')
         .click()
-      cy
-        .get('.v-list-item')
+        .getDropdownMenu()
+        .find('.v-list-item')
         .contains('CPU Time')
         .click()
       cy
@@ -595,10 +587,10 @@ describe('Filters and Options save state', () => {
         .should('not.contain', 'Memory Allocated')
 
       // Memory allocated is only shown for max RSS
-      cy.get('#c-analysis-filter-task-timings')
-        .closest('.v-field')
+      cy.get('[data-cy=analysis-filter-task-timings]')
         .click()
-      cy.get('.v-list-item')
+        .getDropdownMenu()
+        .find('.v-list-item')
         .contains('Max RSS')
         .click()
       cy.get('[data-cy=box-plot-chart] .apexcharts-series path')
