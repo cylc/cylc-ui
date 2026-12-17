@@ -36,7 +36,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
       </v-card-subtitle>
       <v-divider v-if="primaryMutations.length || displayMutations.length" />
       <v-skeleton-loader
-        v-if="isLoadingMutations && primaryMutations.length"
+        v-if="isLoading && primaryMutations.length"
         type="list-item-avatar-two-line@3"
         min-width="400"
         class="my-2"
@@ -87,31 +87,17 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         </v-list-item>
       </v-list>
     </v-card>
-    <v-dialog
-      v-if="dialogMutation"
-      v-model="dialog"
-      :width="dialogMutation._dialogWidth ?? '700px'"
-      max-width="100%"
+    <CommandDialog
+      ref="dialog"
+      v-bind="{ types }"
+      @close-menu="() => showMenu = false"
       theme="light"
-      content-class="c-mutation-dialog mx-0"
-    >
-      <Mutation
-        :initialOptions="{
-          mutation: dialogMutation,
-          cylcObject: nodes,
-          data: initialData(dialogMutation),
-          types: types,
-        }"
-        @close="() => dialog = false"
-        @success="() => showMenu = false"
-        :key="dialogKey /* Enables re-render of component each time dialog opened */"
-      />
-    </v-dialog>
+    />
   </v-menu>
 </template>
 
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref, computed, inject } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, computed, inject, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 import {
@@ -119,7 +105,7 @@ import {
   getMutationArgsFromTokens,
   mutate,
 } from '@/utils/aotf'
-import Mutation from '@/components/cylc/Mutation.vue'
+import CommandDialog from '@/components/cylc/commandMenu/CommandDialog.vue'
 import {
   mdiPencil,
 } from '@mdi/js'
