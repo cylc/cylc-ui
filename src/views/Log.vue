@@ -184,10 +184,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     />
     <log-component
       v-else
+      ref="logComponent"
       data-cy="log-viewer"
       :logs="results.lines"
       :timestamps="timestamps"
       :word-wrap="wordWrap"
+      :truncated="results.truncated"
+      :max-lines="maxLines"
+      v-model:headMode="headMode"
       v-model:autoScroll="autoScroll"
       class="pa-2 pt-0"
     />
@@ -208,7 +212,7 @@ import {
   mdiMouseMoveDown,
   mdiInformationOutline,
 } from '@mdi/js'
-import { useGraphQL } from '@/mixins/graphql'
+import { useWorkflowVariables } from '@/mixins/graphql'
 import subscriptionComponentMixin from '@/mixins/subscriptionComponent'
 import {
   initialOptions,
@@ -216,19 +220,29 @@ import {
   useInitialOptions,
 } from '@/utils/initialOptions'
 import LogComponent from '@/components/cylc/log/Log.vue'
-import SubscriptionQuery from '@/model/SubscriptionQuery.model'
+import { SubscriptionQuery } from '@/model/SubscriptionQuery.model'
 import { Tokens } from '@/utils/uid'
 import gql from 'graphql-tag'
 import ViewToolbar from '@/components/cylc/viewToolbar/ViewToolbar.vue'
 import ViewToolbarBtn from '@/components/cylc/viewToolbar/ViewToolbarBtn.vue'
-import DeltasCallback from '@/services/callbacks'
 import { debounce } from 'lodash-es'
 import CopyBtn from '@/components/core/CopyBtn.vue'
 import { Alert } from '@/model/Alert.model'
 import { getJobLogFileFromState } from '@/model/JobState.model'
 import JobDetails from '@/components/cylc/common/JobDetails.vue'
-import { useLogWordWrapDefault } from '@/composables/localStorage'
+import { useLogWordWrapDefault, useLogMaxLines, normalizeLogMaxLines } from '@/composables/localStorage'
 import { eventBus } from '@/services/eventBus'
+
+/**
+ * Log view modes.
+ *
+ * These map to the `--mode` values of `cylc cat-log`. "HEAD" is presented to
+ * the user but corresponds to the "tail" cat-log mode (follow the file from
+ * the start); "TAIL" corresponds to the "tail-end" cat-log mode (follow the
+ * file from the end).
+ */
+const LOG_MODE_HEAD = 'tail'
+const LOG_MODE_TAIL = 'tail-end'
 
 /**
  * Query used to retrieve data for the Log view.
@@ -236,12 +250,13 @@ import { eventBus } from '@/services/eventBus'
  * @type {DocumentNode}
 */
 const LOGS_SUBSCRIPTION = gql`
-subscription LogData ($id: ID!, $file: String!) {
-  logs (id: $id, file: $file) {
+subscription LogData ($id: ID!, $file: String!, $mode: String, $maxLines: Int) {
+  logs (id: $id, file: $file, mode: $mode, maxLines: $maxLines) {
     lines
     connected
     path
     error
+    truncated
   }
 }
 `
@@ -279,12 +294,7 @@ query Jobs($id: ID!, $workflowID: ID!) {
 }
 `
 
-/**
- * The preferred file to start with as a list of patterns.
- * The first pattern with a matching file name will be chosen.
- */
-
-class Results {
+export class Results {
   constructor () {
     /** @type {string[]} */
     this.lines = []
@@ -296,36 +306,12 @@ class Results {
     this.connected = null
     /** @type {?string} */
     this.error = null
-  }
-}
-
-/** Callback for assembling the log file from the subscription */
-class LogsCallback extends DeltasCallback {
-  /**
-   * @param {Results} results
-   */
-  constructor (results) {
-    super()
-    this.results = results
-  }
-
-  onAdded (added, store, errors) {
-    if (this.results.connected === false) {
-      // We have reconnected; clear the current lines otherwise they will be duplicated
-      this.results.lines = []
-    }
-    if (added.lines) {
-      this.results.lines.push(...added.lines)
-    }
-    if (added.connected != null) {
-      this.results.connected = added.connected
-    }
-    if (added.error != null) {
-      this.results.error = added.error
-    }
-    if (added.path != null) {
-      [this.results.host, this.results.path] = added.path.split(':', 2)
-    }
+    /**
+     * Whether the start or end of the file has been truncated.
+     * Drives the truncation warning above the log.
+     * @type {boolean}
+     */
+    this.truncated = false
   }
 }
 
@@ -360,7 +346,7 @@ export default {
   setup (props, { emit }) {
     const store = useStore()
 
-    const { workflowID, variables } = useGraphQL()
+    const { workflowID, variables } = useWorkflowVariables()
 
     /**
      * The task/job ID.
@@ -420,6 +406,31 @@ export default {
       results.value = new Results()
     }
 
+    /** Callback for assembling the log file from the subscription */
+    function onAdded (added) {
+      if (results.value.connected === false) {
+        // We have reconnected; clear the current lines otherwise they will be duplicated
+        results.value.lines = []
+        results.value.truncated = false
+      }
+      if (added.lines) {
+        results.value.lines.push(...added.lines)
+      }
+      if (added.truncated != null) {
+        // record which end of the file has been truncated (drives the warning)
+        results.value.truncated = true
+      }
+      if (added.connected != null) {
+        results.value.connected = added.connected
+      }
+      if (added.error != null) {
+        results.value.error = added.error
+      }
+      if (added.path != null) {
+        [results.value.host, results.value.path] = added.path.split(':', 2)
+      }
+    }
+
     /** The path of the log file parent dir minus the trailing slash. */
     const parentPath = computed(
       () => results.value.path?.substring(0, results.value.path.length - file.value.length - 1)
@@ -432,6 +443,23 @@ export default {
 
     /** AutoScroll? */
     const autoScroll = useInitialOptions('autoScroll', { props, emit }, true)
+
+    /**
+     * Whether the log view is in HEAD mode:
+     * true (cat-log "tail" mode) shows the start of the file and follows it;
+     * false (cat-log "tail-end" mode) shows the end.
+     */
+    const headMode = useInitialOptions('headMode', { props, emit }, false)
+
+    /**
+     * The maximum number of log lines to fetch/display.
+     *
+     * This is a global, per-user setting (edited on the User Profile page),
+     * not a per-workflow view option. Changing it re-subscribes (raising it
+     * needs the backend) and also acts as the cap for "pop" mode.
+     * @type {import('vue').Ref<number>}
+     */
+    const maxLines = useLogMaxLines()
 
     return {
       // the log subscription query
@@ -457,10 +485,13 @@ export default {
       timestamps,
       wordWrap,
       autoScroll,
+      headMode,
+      maxLines,
       reset,
       jobNode: ref(null),
       workflowID,
       variables,
+      onAdded,
       icons: {
         mdiClockOutline,
         mdiFileAlertOutline,
@@ -502,6 +533,26 @@ export default {
       },
       { immediate: true }
     )
+
+    // re-subscribe when the log view mode is changed
+    this.$watch(() => this.headMode, (headMode) => {
+      if (!headMode) {
+        // TAIL mode follows the end of the file, so jump to the end and
+        // follow new lines
+        this.autoScroll = true
+      } else {
+        // HEAD mode shows the start of the file, so stop following and jump
+        // to the top
+        this.autoScroll = false
+        this.$refs.logComponent?.scrollToTop()
+      }
+      this.updateQuery()
+    })
+
+    // re-subscribe when the maximum number of lines is changed
+    this.$watch(() => this.maxLines, () => {
+      this.updateQuery()
+    })
   },
 
   computed: {
@@ -532,13 +583,20 @@ export default {
       // update the subscription
       this.query = new SubscriptionQuery(
         LOGS_SUBSCRIPTION,
-        { id: this.id, file: this.file },
+        {
+          id: this.id,
+          file: this.file,
+          mode: this.headMode ? LOG_MODE_HEAD : LOG_MODE_TAIL,
+          maxLines: normalizeLogMaxLines(this.maxLines),
+        },
         `log-query-${this._uid}`,
-        [
-          new LogsCallback(this.results),
-        ],
-        /* isDelta */ false,
-        /* isGlobalCallback */ false
+        (response) => {
+          if (!response.data?.logs) {
+            console.error(response.errors ?? 'No data received from log subscription')
+            return
+          }
+          this.onAdded(response.data.logs)
+        },
       )
     },
     /**

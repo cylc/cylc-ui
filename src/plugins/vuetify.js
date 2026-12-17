@@ -65,7 +65,8 @@ export const vuetifyOptions = {
     },
   },
   display: {
-    mobileBreakpoint: 991,
+    // Be able to fit 2 UI windows with the sidebar visible side by side on a portrait 1440p monitor:
+    mobileBreakpoint: 715,
   },
   icons: {
     defaultSet: 'mdi',

@@ -17,7 +17,6 @@
 
 // Modules
 import { workflows } from './workflows.module'
-import { user } from './user.module'
 
 // State
 const state = () => ({
@@ -27,6 +26,7 @@ const state = () => ({
   alert: null,
   /**
    * Whether the application is offline or not.
+   * @type {boolean|-1} (-1 means connecting)
    */
   offline: false,
   /**
@@ -69,7 +69,6 @@ const mutations = {
 export default {
   modules: {
     workflows,
-    user,
   },
   actions,
   mutations,

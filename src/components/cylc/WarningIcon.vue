@@ -27,7 +27,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 <template>
   <span
     class="c-warn d-inline-flex"
-    :class="{'active': workflow.node.warningActive}"
+    :class="{ 'active': workflow.node.warningActive }"
   >
     <v-tooltip
       :activator="null"
@@ -46,12 +46,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
           style="
             cursor: pointer;
           "
-          :style="[workflow.node.logRecords?.length ? {opacity: 1} : {opacity: 0.3}]"
+          :style="[workflow.node.logRecords?.length ? { opacity: 1 } : { opacity: 0.3 }]"
         >
           <path
             :d="$options.path"
             :stroke-width="$options.strokeWidth"
-            v-bind:class="{'active': workflow.node.warningActive}"
+            v-bind:class="{ 'active': workflow.node.warningActive }"
           />
         </svg>
       </template>
@@ -64,7 +64,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
           <td style="padding-right: 0.5em; vertical-align: top;">
             <EventChip :level="event.level" />
           </td><td>
-            <span>{{ event.message }}</span>
+            <span class="truncated-message">{{ event.message }}</span>
           </td>
         </tr>
       </table>
@@ -133,3 +133,11 @@ export default {
   path: PATH,
 }
 </script>
+
+<style lang="scss" scoped>
+@use "/src/styles/util";
+
+.truncated-message {
+  @include util.line-clamp(2);
+}
+</style>

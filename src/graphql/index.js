@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) Earth Sciences New Zealand & British Crown (Met Office) & Contributors.
  *
  * This program is free software: you can redistribute it and/or modify
@@ -15,7 +15,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import { SubscriptionClient } from 'subscriptions-transport-ws'
+import { createClient } from 'graphql-ws'
 import {
   ApolloClient,
   ApolloLink,
@@ -23,19 +23,18 @@ import {
   InMemoryCache,
   split,
 } from '@apollo/client/core'
+import { GraphQLWsLink } from '@apollo/client/link/subscriptions'
 import { getMainDefinition } from '@apollo/client/utilities'
-import { WebSocketLink } from '@apollo/client/link/ws'
 import { setContext } from '@apollo/client/link/context'
 import { store } from '@/store/index'
 import { createUrl, getXSRFHeaders } from '@/utils/urls'
+import { uniqueId } from 'lodash-es'
 import { disableFragmentWarnings } from 'graphql-tag'
 
 // graphql-tag warns about fragments with the same name, as if they end up in the same GraphQL document, it will cause an error.
 // However, we have logic to merge subscription documents that means we shouldn't have two fragments with the same name in the same document.
 // See https://github.com/cylc/cylc-ui/issues/1757
 disableFragmentWarnings()
-
-/** @typedef {import('subscriptions-transport-ws').ClientOptions} ClientOptions */
 
 /**
  * Create the HTTP and WebSocket URLs for an ApolloClient.
@@ -45,84 +44,76 @@ disableFragmentWarnings()
  */
 export function createGraphQLUrls () {
   const httpUrl = createUrl('graphql')
-  const wsUrl = createUrl('subscriptions', true)
+  const wsUrl = createUrl('subscriptions', { websockets: true })
   return {
     httpUrl,
     wsUrl,
   }
 }
 
+export const maxSocketRetryAttempts = 6
+
 /**
  * Create a subscription client.
  *
  * @private
- * @param {string} wsUrl - WebSocket subscription URL
- * @param {ClientOptions} options - SubscriptionClient options
- * @param {*} wsImpl - WebSocket implementation (native by default)
- * @return {SubscriptionClient} a subscription client
+ * @param {string} url - WebSocket subscription URL
+ * @return {import('graphql-ws').Client} a subscription client
  */
-export function createSubscriptionClient (wsUrl, options = {}, wsImpl = null) {
-  /** @type {ClientOptions} */
-  const opts = {
-    reconnect: true,
+export function createSubscriptionClient (url) {
+  let retryAttempts = 0
+  return createClient({
+    url,
     lazy: false,
-    // Raise initial connection timeout from 1->3 secs to try to mitigate slow connection problem
-    // https://github.com/cylc/cylc-ui/issues/1200
-    minTimeout: 3e3,
-    ...options,
-  }
-  const subscriptionClient = new SubscriptionClient(wsUrl, opts, wsImpl)
-  // these are the available hooks in the subscription client lifecycle
-  subscriptionClient.onConnecting(() => {
-    store.commit('SET_OFFLINE', true)
+    retryAttempts: maxSocketRetryAttempts,
+    shouldRetry: (errOrCloseEvent) => true,
+    on: {
+      connecting (isRetry) {
+        if (isRetry) retryAttempts++
+        else store.commit('SET_OFFLINE', -1)
+      },
+      connected (socket, payload, wasRetry) {
+        store.commit('SET_OFFLINE', false)
+        retryAttempts = 0
+      },
+      closed (event) {
+        if (retryAttempts >= maxSocketRetryAttempts) {
+          store.commit('SET_OFFLINE', true)
+        } else if (!store.state.offline) {
+          store.commit('SET_OFFLINE', -1)
+        }
+      },
+      error (error) {
+        console.error(error)
+        if (!store.state.offline) {
+          store.commit('SET_OFFLINE', true)
+        }
+      },
+    },
+    generateID: (payload) => uniqueId(payload.operationName),
   })
-  subscriptionClient.onConnected(() => {
-    store.commit('SET_OFFLINE', false)
-  })
-  subscriptionClient.onReconnecting(() => {
-    store.commit('SET_OFFLINE', true)
-  })
-  subscriptionClient.onReconnected(() => {
-    store.commit('SET_OFFLINE', false)
-  })
-  subscriptionClient.onDisconnected(() => {
-    store.commit('SET_OFFLINE', true)
-  })
-  // TODO: at the moment the error displays an Event object, but the browser also displays the problem, as well as the offline indicator
-  //       would be nice to find a better error message using the error object
-  // subscriptionClient.onError((error) => {
-  //   console.error(error)
-  //   store.commit('SET_ALERT', new Alert(error, 'error'))
-  // })
-  return subscriptionClient
 }
 
 /**
- * Create an ApolloClient using the given URI's.
- *
- * If a `queryUri` is provided, it will be used for handling Query operations.
- *
- * If a `subscriptionUri` is provided, it will be used for handling Subscription operations.
- *
- * If no `subscriptionUri` is provided, any Subscription operation will fail, as we will be
- * using an empty link (a simple instance of `ApolloLink`).
+ * Create an ApolloClient.
  *
  * The link object is actually a split function (from the `apollo-link` module). This function
  * works similarly to a ternary operator. Based on the operation, it will return a Query or
  * a Subscription link.
  *
  * @public
- * @param {string} httpUrl
- * @param {SubscriptionClient|null} subscriptionClient
- * @returns {ApolloClient} an ApolloClient
+ * @param {string} httpUrl - HTTP URL for GraphQL queries
+ * @param {import('graphql-ws').Client=} subscriptionClient - WebSocket subscription client for handling GraphQL subscriptions.
+ * If no subscription client is provided (e.g. in unit tests), fall back to an empty link.
+ * @returns {ApolloClient}
  */
 export function createApolloClient (httpUrl, subscriptionClient) {
   const httpLink = new HttpLink({
     uri: httpUrl,
   })
 
-  const wsLink = subscriptionClient !== null
-    ? new WebSocketLink(subscriptionClient)
+  const wsLink = subscriptionClient
+    ? new GraphQLWsLink(subscriptionClient)
     : new ApolloLink() // return an empty link, useful for testing, offline mode, etc
 
   const link = split(

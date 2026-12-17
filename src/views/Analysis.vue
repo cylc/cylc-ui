@@ -17,7 +17,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 <template>
   <div class="c-analysis">
+    <v-skeleton-loader
+      v-if="isLoading"
+      type="table"
+      class="align-content-start"
+    />
     <v-container
+      v-else
       fluid
       class="pa-2"
     >
@@ -37,7 +43,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             placeholder="Filter by task name"
             v-model="tasksFilter.name"
             ref="filterNameInput"
-            :items="this.tasks.map(task => task.name)"
+            :items="tasks.map(task => task.name)"
             :disabled="chartType === 'timeSeries'"
           />
         </v-col>
@@ -47,7 +53,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
           class="mb-2 mb-md-0"
         >
           <v-select
-            id="c-analysis-filter-task-timings"
+            data-cy="analysis-filter-task-timings"
             :items="$options.timingOptions"
             prefix="Displaying:"
             v-model="tasksFilter.timingOption"
@@ -59,7 +65,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
           class="pl-md-2 mb-2 mb-md-0"
         >
           <v-select
-            id="c-analysis-filter-task-platforms"
+            data-cy="analysis-filter-task-platforms"
             :items="platformOptions"
             prefix="Platform:"
             v-model="tasksFilter.platformOption"
@@ -112,6 +118,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <v-icon :icon="$options.icons.mdiRefresh" />
             <v-tooltip>Refresh data</v-tooltip>
           </v-btn>
+          <v-chip
+            v-if="timingOption === 'cpuTime' && tasks.length"
+            data-cy="total-cpu-time"
+            location="right"
+          >
+            Total CPU Time: {{ formatUnits(totalCpuTime, 'cpuTime') }}
+          </v-chip>
           <v-btn>
             <v-icon :icon="$options.icons.mdiInformationOutline" />
             <v-tooltip>
@@ -148,19 +161,19 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 </template>
 
 <script>
-import { useTemplateRef } from 'vue'
+import { useTemplateRef, ref } from 'vue'
 import {
   debounce,
   pick,
 } from 'lodash'
 import gql from 'graphql-tag'
-import { useGraphQL } from '@/mixins/graphql'
+import { formatUnits } from '@/utils/tasks'
+import { useWorkflowVariables } from '@/mixins/graphql'
 import {
   initialOptions,
   updateInitialOptionsEvent,
   useInitialOptions,
 } from '@/utils/initialOptions'
-import DeltasCallback from '@/services/callbacks'
 import AnalysisTable from '@/components/cylc/analysis/AnalysisTable.vue'
 import BoxPlot from '@/components/cylc/analysis/BoxPlot.vue'
 import TimeSeries from '@/components/cylc/analysis/TimeSeries.vue'
@@ -181,21 +194,24 @@ const taskFields = [
   'name',
   'platform',
   'count',
+  // Quartiles are of the form [Q0 (min), Q1, Q2 (median), Q3, Q4 (max)]
+  'totalTimeQuartiles',
   'meanTotalTime',
   'stdDevTotalTime',
-  'minTotalTime',
-  'totalQuartiles',
-  'maxTotalTime',
+  'runTimeQuartiles',
   'meanRunTime',
   'stdDevRunTime',
-  'minRunTime',
-  'runQuartiles',
-  'maxRunTime',
+  'queueTimeQuartiles',
   'meanQueueTime',
   'stdDevQueueTime',
-  'minQueueTime',
-  'queueQuartiles',
-  'maxQueueTime',
+  'maxRssQuartiles',
+  'meanMaxRss',
+  'stdDevMaxRss',
+  'cpuTimeQuartiles',
+  'meanCpuTime',
+  'stdDevCpuTime',
+  'totalCpuTime',
+  'memAlloc',
 ]
 
 /** The one-off query which retrieves historical task timing statistics */
@@ -206,44 +222,6 @@ query analysisTaskQuery ($workflows: [ID]) {
   }
 }
 `
-
-/** The callback which gets called when data comes in from the query */
-class AnalysisTaskCallback extends DeltasCallback {
-  /**
-   * @param {Object[]} tasks
-   */
-  constructor (tasks) {
-    super()
-    this.tasks = tasks
-  }
-
-  /**
-   * Add tasks contained in data to this.tasks
-   */
-  add (data) {
-    this.tasks.push(
-      ...data.tasks.map((task) => pick(task, taskFields))
-    )
-  }
-
-  // called when new objects are added
-  // NOTE: we manually call this to add items which come through on the query
-  onAdded (added, store, errors) {
-    this.add(added)
-  }
-
-  // called when existing objects are updated
-  onUpdated (updated, store, errors) {
-    this.add(updated)
-  }
-
-  // other hooks we don't need but must declare (for now)
-  before () {}
-  after () {}
-  onPruned () {}
-  commit () {}
-  tearDown () {}
-}
 
 export default {
   name: 'Analysis',
@@ -297,9 +275,16 @@ export default {
      */
     const timeseriesPlotOptions = useInitialOptions('timeseriesPlotOptions', { props, emit })
 
-    const { workflowIDs } = useGraphQL()
+    const { workflowIDs } = useWorkflowVariables()
+
+    /** Object containing all of the tasks received by the query */
+    const tasks = ref([])
+
+    /** Whether the tasks query is currently in progress */
+    const isLoading = ref(true)
 
     return {
+      tasks,
       tasksFilter,
       chartType,
       toolbarRef,
@@ -307,15 +292,7 @@ export default {
       boxPlotOptions,
       timeseriesPlotOptions,
       workflowIDs,
-    }
-  },
-
-  data () {
-    const tasks = []
-    return {
-      callback: new AnalysisTaskCallback(tasks),
-      /** Object containing all of the tasks added by the callback */
-      tasks,
+      isLoading,
     }
   },
 
@@ -331,25 +308,33 @@ export default {
     timingOption () {
       return this.tasksFilter.timingOption.replace(/Times/, '')
     },
+
+    /** Total CPU time of all jobs of all tasks. */
+    totalCpuTime () {
+      return this.tasks.reduce((total, task) => total + (task.totalCpuTime ?? 0), 0)
+    },
   },
 
   methods: {
     /**
-     * Run the one-off query for historical task data and pass its results
-     * through the callback
+     * Run the one-off query for historical task data
      */
     tasksQuery: debounce(
       async function () {
-        this.tasks = []
-        this.callback = new AnalysisTaskCallback(this.tasks)
-        const ret = await this.$workflowService.query2(
-          TASK_QUERY,
-          { workflows: this.workflowIDs }
-        )
-        this.callback.onAdded(ret.data)
+        this.isLoading = true
+        try {
+          const { data } = await this.$workflowService.query2(
+            TASK_QUERY,
+            { workflows: this.workflowIDs }
+          )
+          this.tasks = data.tasks.map((task) => pick(task, taskFields))
+        } finally {
+          this.isLoading = false
+        }
       },
-      200 // only re-run this once every 0.2 seconds
+      200 // only re-run this at most every 0.2 seconds
     ),
+    formatUnits,
   },
 
   icons: {
@@ -364,6 +349,8 @@ export default {
     { value: 'totalTimes', title: 'Total times' },
     { value: 'runTimes', title: 'Run times' },
     { value: 'queueTimes', title: 'Queue times' },
+    { value: 'maxRss', title: 'Max RSS' },
+    { value: 'cpuTime', title: 'CPU Time' },
   ],
 }
 </script>

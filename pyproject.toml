@@ -3,7 +3,7 @@ directory = "changes.d"
 filename = "CHANGES.md"
 template = "changes.d/template.jinja"
 underlines = ["", "", ""]
-title_format = "## cylc-ui-{version} (Released {project_date})"
+title_format = "## {version} (Released {project_date})"
 issue_format = "[#{issue}](https://github.com/cylc/cylc-ui/pull/{issue})"
 ignore = ["template.jinja"]
 
@@ -18,7 +18,7 @@ name = "🔧 Fixes"
 showcontent = true
 
 [tool.codespell]
-skip = "logData.cjs,./src/lang/pt-BR"
+skip = "./src/services/mock/json,./src/lang/pt-BR,./node_modules,./dist,./docs/jsdoc,./coverage,./yarn"
 ignore-words-list = [
     "afterAll",
     "onTop",

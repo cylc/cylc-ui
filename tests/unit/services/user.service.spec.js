@@ -15,13 +15,15 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getUserProfile } from '@/services/user.service'
+import { describe, expect, it, vi } from 'vitest'
+import { __ServicesPlugin } from '@/services/plugin'
 
 describe('getUserProfile', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals()
+  let servicesPlugin
+  beforeEach(() => {
+    servicesPlugin = new __ServicesPlugin()
   })
+
   it('returns user profile object', async () => {
     const expected = {
       username: 'cylc-user-01',
@@ -35,12 +37,12 @@ describe('getUserProfile', () => {
       other_stuff: null,
     })
     vi.stubGlobal('fetch', () => ({ ok: true, json: () => response }))
-    const user = await getUserProfile()
+    const user = await servicesPlugin.getUser()
     expect(user).toMatchObject(expected)
   })
 
   it('rejects on HTTP error', async () => {
     vi.stubGlobal('fetch', () => ({ ok: false, status: 500, statusText: 'Test Status' }))
-    await expect(getUserProfile()).rejects.toThrow('Failed to fetch userprofile: 500 (Test Status)')
+    await expect(servicesPlugin.getUser()).rejects.toThrow('Failed to fetch userprofile: 500 (Test Status)')
   })
 })

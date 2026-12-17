@@ -17,7 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 <template>
   <div>
-    <ConnectionStatus :is-offline="offline" />
+    <ConnectionStatus />
     <Drawer v-if="drawerEnabled" />
     <CommandMenu/>
 
@@ -36,13 +36,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 </template>
 
 <script setup>
-import { computed, onErrorCaptured } from 'vue'
+import { onErrorCaptured } from 'vue'
 import { store } from '@/store/index'
 import { Alert as AlertModel } from '@/model/Alert.model'
 import Alert from '@/components/core/Alert.vue'
 import Drawer from '@/components/cylc/Drawer.vue'
 import Toolbar from '@/components/cylc/Toolbar.vue'
-import { toolbarHeight, useDrawer } from '@/utils/toolbar'
+import { toolbarHeight } from '@/utils/toolbar'
+import { useDrawer } from '@/utils/drawer.js'
 import ConnectionStatus from '@/components/cylc/ConnectionStatus.vue'
 import CommandMenu from '@/components/cylc/commandMenu/Menu.vue'
 
@@ -51,8 +52,6 @@ const { drawerEnabled } = useDrawer()
 const coreViewStyle = {
   height: `calc(100vh - ${toolbarHeight}px)`,
 }
-
-const offline = computed(() => store.state.offline)
 
 onErrorCaptured((error, vm, info) => {
   store.dispatch('setAlert', new AlertModel(error, 'error', 'An unexpected error has occurred. You may need to refresh the page.', error.message))

@@ -88,6 +88,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 </template>
 
 <script>
+import { ref } from 'vue'
 import VueApexCharts from 'vue3-apexcharts'
 import {
   debounce,
@@ -95,16 +96,18 @@ import {
   pick,
   union,
   uniq,
-  upperFirst,
 } from 'lodash'
 import gql from 'graphql-tag'
-import { formatDuration } from '@/utils/tasks'
+import {
+  getTimingOption,
+  formatUnits,
+  formatChartLabels,
+} from '@/utils/tasks'
 import {
   mdiDownload,
   mdiRefresh,
 } from '@mdi/js'
 import { useReducedAnimation } from '@/composables/localStorage'
-import DeltasCallback from '@/services/callbacks'
 import {
   initialOptions,
   updateInitialOptionsEvent,
@@ -121,6 +124,8 @@ const jobFields = [
   'queueTime',
   'runTime',
   'startedTime',
+  'maxRss',
+  'cpuTime',
 ]
 
 /** The one-off query which retrieves historical job timing statistics */
@@ -140,37 +145,6 @@ query analysisTaskQuery ($workflows: [ID]) {
   }
 }
 `
-
-/** The callback which gets called when data comes in from the job query */
-class AnalysisJobCallback extends DeltasCallback {
-  /**
-   * @param {Object[]} jobs
-   */
-  constructor (jobs) {
-    super()
-    this.jobs = jobs
-  }
-
-  /**
-   * Add jobs contained in data to this.jobs
-   */
-  add (data) {
-    this.jobs.push(
-      ...data.jobs.map((job) => pick(job, jobFields))
-    )
-  }
-
-  // called when new objects are added
-  // NOTE: we manually call this to add items which come through on the query
-  onAdded (added, store, errors) {
-    this.add(added)
-  }
-
-  // called when existing objects are updated
-  onUpdated (updated, store, errors) {
-    this.add(updated)
-  }
-}
 
 export default {
   name: 'TimeSeries',
@@ -221,7 +195,11 @@ export default {
      */
     const showOrigin = useInitialOptions('showOrigin', { props, emit }, false)
 
+    /** Object containing all of the jobs received by the query */
+    const jobs = ref([])
+
     return {
+      jobs,
       reducedAnimation,
       displayedTasks,
       showOrigin,
@@ -237,11 +215,7 @@ export default {
   },
 
   data () {
-    const jobs = []
     return {
-      jobCallback: new AnalysisJobCallback(jobs),
-      /** Object containing all of the jobs added by the callback */
-      jobs,
       taskNames: [],
       xRange: [undefined, undefined],
     }
@@ -285,7 +259,7 @@ export default {
             const currentStartedTime = seriesData[job.name].data[job.cyclePoint].startedTime
             // Only add data if this job was run more recently than any existing data
             if (currentStartedTime === undefined || job.startedTime.localeCompare(currentStartedTime) === 1) {
-              time = job[`${this.timingOption}Time`]
+              time = job[getTimingOption(this.timingOption)]
               Object.assign(seriesData[job.name].data[job.cyclePoint], {
                 x: job.cyclePoint,
                 y: time,
@@ -367,7 +341,7 @@ export default {
               if (!value) {
                 return null
               }
-              const y = formatDuration(value, { allowZeros: true })
+              const y = formatUnits(value, this.timingOption, { allowZeros: true })
               const platform = this.series[seriesIndex].data[dataPointIndex].platform
               return `${y} (${platform})`
             },
@@ -385,10 +359,10 @@ export default {
           forceNiceScale: true,
           min: this.showOrigin ? 0 : undefined,
           title: {
-            text: upperFirst(this.timingOption) + ' time',
+            text: formatChartLabels(this.timingOption),
           },
           labels: {
-            formatter: (value) => formatDuration(value, { allowZeros: true }),
+            formatter: (value) => formatUnits(value, this.timingOption, { allowZeros: true }),
           },
         },
       }
@@ -444,10 +418,10 @@ export default {
         yaxis: {
           tickAmount: 3,
           title: {
-            text: upperFirst(this.timingOption) + ' time',
+            text: formatChartLabels(this.timingOption),
           },
           labels: {
-            formatter: (value) => formatDuration(value, { allowZeros: true }),
+            formatter: (value) => formatUnits(value, this.timingOption, { allowZeros: true }),
           },
           min: this.showOrigin ? 0 : undefined,
         },
@@ -471,16 +445,14 @@ export default {
       async function (queryTasks) {
         // Ensure query isn't run over all tasks
         if (queryTasks.length > 0) {
-          this.jobs = []
-          this.jobCallback = new AnalysisJobCallback(this.jobs)
-          const retJob = await this.$workflowService.query2(
+          const { data } = await this.$workflowService.query2(
             JOB_QUERY,
             { workflows: this.workflowIDs, tasks: queryTasks }
           )
-          this.jobCallback.onAdded(retJob.data)
+          this.jobs = data.jobs.map((job) => pick(job, jobFields))
         }
       },
-      200 // only re-run this once every 0.2 seconds
+      200 // only re-run this at most every 0.2 seconds
     ),
     taskNamesQuery: debounce(
       async function () {
@@ -490,7 +462,7 @@ export default {
         )
         this.taskNames = retJob.data.tasks.map(task => task.name)
       },
-      200 // only re-run this once every 0.2 seconds
+      200 // only re-run this at most every 0.2 seconds
     ),
     zoomMainChart: function (context, { xaxis }) {
       this.xRange = [Math.ceil(xaxis.min), Math.floor(xaxis.max)]
