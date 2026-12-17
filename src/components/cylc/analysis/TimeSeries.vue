@@ -96,10 +96,13 @@ import {
   pick,
   union,
   uniq,
-  upperFirst,
 } from 'lodash'
 import gql from 'graphql-tag'
-import { formatDuration } from '@/utils/tasks'
+import {
+  getTimingOption,
+  formatUnits,
+  formatChartLabels,
+} from '@/utils/tasks'
 import {
   mdiDownload,
   mdiRefresh,
@@ -121,6 +124,8 @@ const jobFields = [
   'queueTime',
   'runTime',
   'startedTime',
+  'maxRss',
+  'cpuTime',
 ]
 
 /** The one-off query which retrieves historical job timing statistics */
@@ -254,7 +259,7 @@ export default {
             const currentStartedTime = seriesData[job.name].data[job.cyclePoint].startedTime
             // Only add data if this job was run more recently than any existing data
             if (currentStartedTime === undefined || job.startedTime.localeCompare(currentStartedTime) === 1) {
-              time = job[`${this.timingOption}Time`]
+              time = job[getTimingOption(this.timingOption)]
               Object.assign(seriesData[job.name].data[job.cyclePoint], {
                 x: job.cyclePoint,
                 y: time,
@@ -336,7 +341,7 @@ export default {
               if (!value) {
                 return null
               }
-              const y = formatDuration(value, { allowZeros: true })
+              const y = formatUnits(value, this.timingOption, { allowZeros: true })
               const platform = this.series[seriesIndex].data[dataPointIndex].platform
               return `${y} (${platform})`
             },
@@ -354,10 +359,10 @@ export default {
           forceNiceScale: true,
           min: this.showOrigin ? 0 : undefined,
           title: {
-            text: upperFirst(this.timingOption) + ' time',
+            text: formatChartLabels(this.timingOption),
           },
           labels: {
-            formatter: (value) => formatDuration(value, { allowZeros: true }),
+            formatter: (value) => formatUnits(value, this.timingOption, { allowZeros: true }),
           },
         },
       }
@@ -413,10 +418,10 @@ export default {
         yaxis: {
           tickAmount: 3,
           title: {
-            text: upperFirst(this.timingOption) + ' time',
+            text: formatChartLabels(this.timingOption),
           },
           labels: {
-            formatter: (value) => formatDuration(value, { allowZeros: true }),
+            formatter: (value) => formatUnits(value, this.timingOption, { allowZeros: true }),
           },
           min: this.showOrigin ? 0 : undefined,
         },

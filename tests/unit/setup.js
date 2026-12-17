@@ -9,6 +9,9 @@ config.global.provide = {
   versionInfo: { },
 }
 
+// Stub APIs not provided by happy-dom:
+window.visualViewport ??= new EventTarget()
+
 // Unmount components after each test so that any shared state is disposed:
 enableAutoUnmount(afterEach)
 // `enableAutoUnmount` cannot be called more than once so we need to reset before the next spec file:

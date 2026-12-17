@@ -100,8 +100,9 @@
     {
       "groupName": "eslint packages",
       "matchPackageNames": [
-        "standard",
-        "eslint*"
+        "/^@?eslint/",
+        "*-eslint-parser",
+        "neostandard"
       ],
       "automerge": true,
       "extends": [
@@ -112,7 +113,6 @@
       "groupName": "tests packages",
       "matchPackageNames": [
         "@vue/test-utils",
-        "cross-fetch",
         "happy-dom",
         "nyc",
         "sinon",

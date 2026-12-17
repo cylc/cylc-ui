@@ -17,7 +17,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 <template>
   <div class="c-analysis">
+    <v-skeleton-loader
+      v-if="isLoading"
+      type="table"
+      class="align-content-start"
+    />
     <v-container
+      v-else
       fluid
       class="pa-2"
     >
@@ -37,7 +43,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             placeholder="Filter by task name"
             v-model="tasksFilter.name"
             ref="filterNameInput"
-            :items="this.tasks.map(task => task.name)"
+            :items="tasks.map(task => task.name)"
             :disabled="chartType === 'timeSeries'"
           />
         </v-col>
@@ -47,7 +53,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
           class="mb-2 mb-md-0"
         >
           <v-select
-            id="c-analysis-filter-task-timings"
+            data-cy="analysis-filter-task-timings"
             :items="$options.timingOptions"
             prefix="Displaying:"
             v-model="tasksFilter.timingOption"
@@ -59,7 +65,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
           class="pl-md-2 mb-2 mb-md-0"
         >
           <v-select
-            id="c-analysis-filter-task-platforms"
+            data-cy="analysis-filter-task-platforms"
             :items="platformOptions"
             prefix="Platform:"
             v-model="tasksFilter.platformOption"
@@ -112,6 +118,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <v-icon :icon="$options.icons.mdiRefresh" />
             <v-tooltip>Refresh data</v-tooltip>
           </v-btn>
+          <v-chip
+            v-if="timingOption === 'cpuTime' && tasks.length"
+            data-cy="total-cpu-time"
+            location="right"
+          >
+            Total CPU Time: {{ formatUnits(totalCpuTime, 'cpuTime') }}
+          </v-chip>
           <v-btn>
             <v-icon :icon="$options.icons.mdiInformationOutline" />
             <v-tooltip>
@@ -154,6 +167,7 @@ import {
   pick,
 } from 'lodash'
 import gql from 'graphql-tag'
+import { formatUnits } from '@/utils/tasks'
 import { useWorkflowVariables } from '@/mixins/graphql'
 import {
   initialOptions,
@@ -180,21 +194,24 @@ const taskFields = [
   'name',
   'platform',
   'count',
+  // Quartiles are of the form [Q0 (min), Q1, Q2 (median), Q3, Q4 (max)]
+  'totalTimeQuartiles',
   'meanTotalTime',
   'stdDevTotalTime',
-  'minTotalTime',
-  'totalQuartiles',
-  'maxTotalTime',
+  'runTimeQuartiles',
   'meanRunTime',
   'stdDevRunTime',
-  'minRunTime',
-  'runQuartiles',
-  'maxRunTime',
+  'queueTimeQuartiles',
   'meanQueueTime',
   'stdDevQueueTime',
-  'minQueueTime',
-  'queueQuartiles',
-  'maxQueueTime',
+  'maxRssQuartiles',
+  'meanMaxRss',
+  'stdDevMaxRss',
+  'cpuTimeQuartiles',
+  'meanCpuTime',
+  'stdDevCpuTime',
+  'totalCpuTime',
+  'memAlloc',
 ]
 
 /** The one-off query which retrieves historical task timing statistics */
@@ -263,6 +280,9 @@ export default {
     /** Object containing all of the tasks received by the query */
     const tasks = ref([])
 
+    /** Whether the tasks query is currently in progress */
+    const isLoading = ref(true)
+
     return {
       tasks,
       tasksFilter,
@@ -272,6 +292,7 @@ export default {
       boxPlotOptions,
       timeseriesPlotOptions,
       workflowIDs,
+      isLoading,
     }
   },
 
@@ -287,6 +308,11 @@ export default {
     timingOption () {
       return this.tasksFilter.timingOption.replace(/Times/, '')
     },
+
+    /** Total CPU time of all jobs of all tasks. */
+    totalCpuTime () {
+      return this.tasks.reduce((total, task) => total + (task.totalCpuTime ?? 0), 0)
+    },
   },
 
   methods: {
@@ -295,14 +321,20 @@ export default {
      */
     tasksQuery: debounce(
       async function () {
-        const { data } = await this.$workflowService.query2(
-          TASK_QUERY,
-          { workflows: this.workflowIDs }
-        )
-        this.tasks = data.tasks.map((task) => pick(task, taskFields))
+        this.isLoading = true
+        try {
+          const { data } = await this.$workflowService.query2(
+            TASK_QUERY,
+            { workflows: this.workflowIDs }
+          )
+          this.tasks = data.tasks.map((task) => pick(task, taskFields))
+        } finally {
+          this.isLoading = false
+        }
       },
       200 // only re-run this at most every 0.2 seconds
     ),
+    formatUnits,
   },
 
   icons: {
@@ -317,6 +349,8 @@ export default {
     { value: 'totalTimes', title: 'Total times' },
     { value: 'runTimes', title: 'Run times' },
     { value: 'queueTimes', title: 'Queue times' },
+    { value: 'maxRss', title: 'Max RSS' },
+    { value: 'cpuTime', title: 'CPU Time' },
   ],
 }
 </script>
