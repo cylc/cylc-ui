@@ -35,7 +35,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     />
     <!-- title -->
     <v-toolbar-title
-      class="c-toolbar-title font-weight-medium text-primary"
+      class="c-toolbar-title font-weight-medium"
       :class="{
         'ml-0': drawerEnabled,
         'shrink': mdAndDown, // TODO: use title.length as well

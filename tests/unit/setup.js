@@ -44,3 +44,6 @@ vi.mock('echarts/core', () => {
     init: vi.fn(() => createChartStub()),
   }
 })
+
+// Stub APIs not provided by happy-dom:
+window.visualViewport ??= new EventTarget()

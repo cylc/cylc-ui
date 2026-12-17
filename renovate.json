@@ -113,7 +113,6 @@
       "groupName": "tests packages",
       "matchPackageNames": [
         "@vue/test-utils",
-        "cross-fetch",
         "happy-dom",
         "nyc",
         "sinon",
