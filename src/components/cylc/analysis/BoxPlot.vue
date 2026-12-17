@@ -241,7 +241,17 @@ export default {
         },
         xaxis: {
           min: annotatedTasks.length > 0 ? 0 : undefined,
-          max: annotatedTasks.length > 0 ? Math.ceil(Math.max(0, ...annotatedTasks.map(t => t.memAlloc)) * 1.05) : undefined,
+          // Fit the largest of memory allocated and max RSS for the tasks
+          // on the current page (max RSS can exceed the allocation, e.g.
+          // due to memory grace or adjusted limits)
+          max:
+            annotatedTasks.length > 0
+              ? Math.ceil(Math.max(
+                0,
+                ...annotatedTasks.map(t => t.memAlloc ?? 0),
+                ...annotatedTasks.map(t => t.maxRssQuartiles?.[QUARTILE_INDEX.max] ?? 0),
+              ) * 1.05)
+              : undefined,
           type: 'numeric',
           title: {
             text: `${formatChartLabels(props.timingOption)}`,
