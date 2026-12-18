@@ -15,9 +15,21 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import { vi } from 'vitest'
 import * as datetime from '@/utils/datetime'
 
 describe('humanDuration', () => {
+  // Freeze time, otherwise the clock can tick between creating the test date
+  // and humanDuration() calling new Date(), e.g. turning 60s into 59.999s
+  // ("in 60 seconds" instead of "in 1 minute") when the test runner is busy.
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date('2024-06-15T12:00:00Z') })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it.each([
     { offset: 0, out: 'now' },
     { offset: 3, out: 'in 3 seconds' },
