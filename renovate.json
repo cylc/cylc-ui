@@ -127,6 +127,13 @@
       ]
     },
     {
+      "groupName": "apollo packages",
+      "matchPackageNames": [
+        "@apollo/client",
+        "rxjs"
+      ],
+    },
+    {
       "matchPackageNames": [
         "simple-icons"
       ],

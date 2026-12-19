@@ -20,8 +20,8 @@ import { mount } from '@vue/test-utils'
 import { createStore } from 'vuex'
 import storeOptions from '@/store/options'
 import sinon from 'sinon'
-import Log, { Results, LogsCallback } from '@/views/Log.vue'
-import WorkflowService from '@/services/workflow.service'
+import Log from '@/views/Log.vue'
+import { WorkflowService } from '@/services/workflow.service'
 import { User } from '@/model/User.model'
 import { getJobLogFileFromState } from '@/model/JobState.model'
 import { mockRoute } from '$tests/util'
@@ -142,14 +142,13 @@ describe('Log view', () => {
   })
 
   it.each(['start', 'end'])('marks the log as truncated', (truncated) => {
-    const results = new Results()
-    const callback = new LogsCallback(results)
-    callback.onAdded({ lines: ['line-1', 'line-2'] })
-    expect(results.truncated).toBe(false)
+    const wrapper = mountFunction()
+    wrapper.vm.onAdded({ lines: ['line-1', 'line-2'] })
+    expect(wrapper.vm.results.truncated).toBe(false)
 
-    callback.onAdded({ truncated })
-    expect(results.truncated).toBe(true)
-    expect(results.lines).toEqual(['line-1', 'line-2'])
+    wrapper.vm.onAdded({ truncated })
+    expect(wrapper.vm.results.truncated).toBe(true)
+    expect(wrapper.vm.results.lines).toEqual(['line-1', 'line-2'])
   })
 
   it('does not issue subscription for incomplete task ID', async () => {
