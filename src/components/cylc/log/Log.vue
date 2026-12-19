@@ -18,7 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 <template>
   <div
     ref="scrollWrapper"
-    class="d-flex flex-column h-100 overflow-auto px-4 pb-4"
+    class="d-flex flex-column h-100 overflow-auto"
   >
     <button
       v-if="truncated"
