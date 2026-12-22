@@ -26,7 +26,7 @@ const resize = (width) => cy
   .get('#c-sidebar .resize-bar')
   .trigger('mousedown')
   .trigger('mousemove', { clientX: width, clientY: 500 })
-  .trigger('mouseup', { force: true })
+  .trigger('mouseup')
 
 // Cypress 16 deprecated the original visibility strategy so it no longer includes checking
 // that the element has not been transformed off-screen
