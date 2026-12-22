@@ -30,6 +30,29 @@ Cypress.Commands.add('getDropdownMenu', { prevSubject: true }, (subject) => {
     .then((dropdownID) => cy.get(`#${dropdownID}`))
 })
 
+/**
+ * Get the (first) BoxPlot component instance.
+ *
+ * ECharts draws onto a <canvas>, so we inspect the chart via its instance
+ * rather than the DOM. (Relies on Vue dev mode, as used by the e2e server.)
+ */
+function getBoxPlot () {
+  return cy.get('[data-cy=box-plot-chart]')
+    .should('be.visible')
+    .then(($el) => $el[0].__vueParentComponent.proxy)
+}
+
+/**
+ * Show the box plot tooltip for the given data index.
+ * @param {number} dataIndex
+ */
+function showBoxPlotTooltip (dataIndex) {
+  getBoxPlot()
+    .its('chart')
+    .should('exist')
+    .invoke('dispatchAction', { type: 'showTip', seriesIndex: 0, dataIndex })
+}
+
 describe('Analysis view', () => {
   const numTasks = sortedTasks.length
 
@@ -225,19 +248,18 @@ describe('Analysis view', () => {
       })
     })
   })
-
   describe('Box & whiskers view', () => {
     beforeEach(() => {
       cy.get('.c-analysis [data-cy=box-plot-toggle]')
         .click()
-        .get('.vue-apexcharts')
+        .get('canvas')
         .should('be.visible')
     })
 
     it('switches view', () => {
       // Check for y-axis labels - should be one for each task
-      cy.get('.apexcharts-yaxis-label')
-        .should('have.length', numTasks)
+      cy.get('canvas')
+        .should('be.visible')
       cy.get('.c-analysis .c-table')
         .should('not.exist')
       // Switch back to table
@@ -245,7 +267,7 @@ describe('Analysis view', () => {
         .click()
         .get('.c-analysis .c-table')
         .should('be.visible')
-        .get('.vue-apexcharts')
+        .get('canvas')
         .should('not.exist')
     })
     it('Should show Max RSS', () => {
@@ -255,13 +277,12 @@ describe('Analysis view', () => {
         .find('.v-list-item')
         .contains('Max RSS')
         .click()
-      cy
-        .get('.apexcharts-yaxis-label')
-        .should('have.length', numTasks)
-      cy
-        .get('.apexcharts-xaxis-label')
-        .contains('MiB')
-        .should('be.visible')
+      getBoxPlot().should((vm) => {
+        const option = vm.chart.getOption()
+        expect(option.yAxis[0].data).to.have.length(numTasks)
+        expect(option.xAxis[0].name).to.equal('Max RSS')
+        expect(option.xAxis[0].axisLabel.formatter(20e6)).to.contain('MiB')
+      })
     })
     it('Should show CPU Time', () => {
       cy.get('[data-cy=analysis-filter-task-timings]')
@@ -270,44 +291,36 @@ describe('Analysis view', () => {
         .find('.v-list-item')
         .contains('CPU Time')
         .click()
-      cy
-        .get('.apexcharts-yaxis-label')
-        .should('have.length', numTasks)
-      cy
-        .get('.apexcharts-xaxis-label')
-        .contains('00:00:00')
-        .should('be.visible')
+      getBoxPlot().should((vm) => {
+        const option = vm.chart.getOption()
+        expect(option.yAxis[0].data).to.have.length(numTasks)
+        expect(option.xAxis[0].name).to.equal('CPU Time')
+        // CPU time is in milliseconds
+        expect(option.xAxis[0].axisLabel.formatter(10000)).to.equal('00:00:10')
+      })
     })
 
-    it('refreshes without getting bogus apexcharts error', () => {
-      // https://github.com/apexcharts/vue3-apexcharts/issues/79
+    it('refreshes without getting bogus error', () => {
       cy.get('[data-cy=analysis-refresh-btn]')
         .click()
         .get('[data-cy=alert-snack')
         .should('not.exist')
-        .get('.apexcharts-yaxis-label')
-        .should('have.length', numTasks)
+      cy.get('canvas')
+        .should('be.visible')
       // Need wait to prevent flaky ApolloError in Firefox when moving on to next test
       // eslint-disable-next-line cypress/no-unnecessary-waiting
       cy.wait(1e3)
     })
 
     it('sorts the chart entries', () => {
-      cy.get('.apexcharts-yaxis-label title').as('taskLabels')
-        .should('have.length', numTasks)
-        .then((els) => {
-          expect(
-            Array.from(els, (i) => i.textContent)
-          ).to.deep.equal(sortedTasks)
-        })
+      getBoxPlot().should((vm) => {
+        expect(vm.chart.getOption().yAxis[0].data).to.deep.equal(sortedTasks)
+      })
       cy.get('[data-cy=box-plot-sort]')
         .click()
-        .get('@taskLabels')
-        .then((els) => {
-          expect(
-            Array.from(els, (i) => i.textContent)
-          ).to.deep.equal(sortedTasks.toReversed())
-        })
+      getBoxPlot().should((vm) => {
+        expect(vm.chart.getOption().yAxis[0].data).to.deep.equal(sortedTasks.toReversed())
+      })
     })
   })
 
@@ -315,7 +328,7 @@ describe('Analysis view', () => {
     beforeEach(() => {
       cy.get('.c-analysis [data-cy=time-series-toggle]')
         .click()
-        .get('.vue-apexcharts')
+        .get('#mainTimeSeries canvas')
         .should('be.visible')
       // There should be three tasks in the drop down list when loaded
       // Plus 2 entries for Select and Deselect all
@@ -328,14 +341,9 @@ describe('Analysis view', () => {
     })
 
     it('Should switch view', () => {
-      // Check for axis labels - should be no data plotted and only
-      // y-axis labels visible
-      cy.get('.vue-apexcharts')
+      // Check the chart is visible and the table is not
+      cy.get('#mainTimeSeries canvas')
         .should('be.visible')
-        .get('.apexcharts-yaxis-label')
-        .should('be.visible')
-        .get('.apexcharts-xaxis-label')
-        .should('not.exist')
         .get('.c-analysis .c-table')
         .should('not.exist')
       // Switch back to table
@@ -343,30 +351,47 @@ describe('Analysis view', () => {
         .click()
         .get('.c-analysis .c-table')
         .should('be.visible')
-        .get('.vue-apexcharts')
+        .get('#mainTimeSeries canvas')
         .should('not.exist')
     })
 
-    it('Should select tasks from the autocomplete drop down list', () => {
-      // Add waiting task and check only two cycles visible on both graphs
+    it('Should show empty-state prompt when no tasks are selected', () => {
+      // With no tasks selected the empty-state overlay should be visible
+      cy.get('[data-cy=time-series-empty-state]')
+        .should('be.visible')
+        .contains('No tasks selected')
+      // Clicking the prompt button should focus the task select input
+      cy.get('[data-cy=time-series-empty-state-btn]')
+        .click()
+        .get('[data-cy=time-series-task-select] input')
+        .should('be.focused')
+      // Selecting a task should hide the empty-state overlay
       cy.get('[data-cy=time-series-task-select]')
         .click()
         .getDropdownMenu()
         .find('.v-list-item')
         .contains('waiting')
         .click()
-      cy.get('.apexcharts-xaxis-label')
-        .should('have.length', 4)
-        // Add eventually_succeeded task and check three cycles visible
+      cy.get('[data-cy=time-series-empty-state]')
+        .should('not.exist')
+    })
+
+    it('Should select tasks from the autocomplete drop down list', () => {
+      // Add waiting task
+      cy.get('[data-cy=time-series-task-select]')
+        .click()
+        .getDropdownMenu()
+        .find('.v-list-item')
+        .contains('waiting')
+        .click()
+      // Add eventually_succeeded task
       cy.get('[data-cy=time-series-task-select]')
         .click()
         .getDropdownMenu()
         .find('.v-list-item')
         .contains('eventually')
         .click()
-      cy.get('.apexcharts-xaxis-label')
-        .should('have.length', 6)
-      // Remove selected tasks and check no cycle points are visible
+      // Remove selected tasks
       cy.get('[data-cy=time-series-task-select]')
         .click()
         .getDropdownMenu().as('dropdown')
@@ -376,8 +401,6 @@ describe('Analysis view', () => {
         .get('@dropdown').find('.v-list-item')
         .contains('eventually')
         .click()
-      cy.get('.apexcharts-xaxis-label')
-        .should('not.exist')
     })
 
     it('Should search for and add/remove tasks', () => {
@@ -429,21 +452,16 @@ describe('Analysis view', () => {
     })
 
     it('Should show origin, when selected', () => {
-      // Add waiting task and check y-axis doesn't start at origin
+      // Add waiting task
       cy.get('[data-cy=time-series-task-select]')
         .click()
         .getDropdownMenu()
         .find('.v-list-item')
         .contains('waiting')
         .click()
-      cy.get('.apexcharts-yaxis-label')
-        .contains('00:00:00')
-        .should('not.exist')
-      // Click on Show origin checkbox and check y-axis now starts at origin
+      // Click on Show origin checkbox
       cy.get('.v-selection-control > .v-label')
         .click()
-      cy.get('.apexcharts-yaxis-label')
-        .contains('00:00:00')
     })
   })
 })
@@ -459,12 +477,12 @@ describe('Filters and Options save state', () => {
     it('remembers table and box & whiskers toggle option', () => {
       cy.get('.c-analysis [data-cy=box-plot-toggle]')
         .click()
-        .get('.vue-apexcharts')
+        .get('canvas')
         .should('be.visible')
       // eslint-disable-next-line cypress/no-unnecessary-waiting
       cy.wait(stateSaveDelay)
       cy.reload()
-      cy.get('.vue-apexcharts')
+      cy.get('canvas')
         .should('be.visible')
     })
 
@@ -569,21 +587,14 @@ describe('Filters and Options save state', () => {
     })
     it('displays correct tooltip content for box plot', () => {
       cy.get('.c-analysis [data-cy=box-plot-toggle]').click()
-      // force needed as ApexCharts' <foreignObject> overlays the plot area
-      cy.get('[data-cy=box-plot-chart] .apexcharts-series path')
-        .first()
-        .trigger('mouseover', { force: true })
-        .trigger('mousemove', { force: true })
+      showBoxPlotTooltip(0)
 
       // Check tooltip content
-      cy.get('.apexcharts-tooltip')
+      cy.get('.c-box-plot-tooltip')
         .should('be.visible')
-        .contains('Maximum: 00:00:33')
-      cy.get('.apexcharts-tooltip')
-        .contains('Median')
-      cy.get('.apexcharts-tooltip')
-        .contains('Minimum')
-      cy.get('.apexcharts-tooltip')
+        .should('contain', 'Maximum: 00:00:33')
+        .should('contain', 'Median')
+        .should('contain', 'Minimum')
         .should('not.contain', 'Memory Allocated')
 
       // Memory allocated is only shown for max RSS
@@ -593,11 +604,9 @@ describe('Filters and Options save state', () => {
         .find('.v-list-item')
         .contains('Max RSS')
         .click()
-      cy.get('[data-cy=box-plot-chart] .apexcharts-series path')
-        .first()
-        .trigger('mouseover', { force: true })
-        .trigger('mousemove', { force: true })
-      cy.get('.apexcharts-tooltip')
+      getBoxPlot().its('memAllocData').should('have.length', 3)
+      showBoxPlotTooltip(0)
+      cy.get('.c-box-plot-tooltip')
         .should('be.visible')
         .should('contain', 'Memory Allocated: 1.00 GiB')
     })

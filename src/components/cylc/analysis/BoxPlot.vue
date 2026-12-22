@@ -40,14 +40,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
       </v-btn>
     </div>
   </Teleport>
-  <VueApexCharts
+  <div
+    ref="chart"
     data-cy="box-plot-chart"
-    type="boxPlot"
-    :options="chartOptions"
-    :series="series"
-    :height="105 + series[0].data.length * 60"
-    width="95%"
-    class="d-flex justify-center"
+    :style="{
+      height: `${100 + series[0].data.length * 50}px`,
+      width: '100%',
+    }"
+    class="flex-grow-1"
   />
   <v-pagination
     v-model="page"
@@ -56,12 +56,17 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     density="comfortable"
   />
 </template>
-
 <script>
-import { computed } from 'vue'
-import VueApexCharts from 'vue3-apexcharts'
+import { markRaw } from 'vue'
+import * as echarts from 'echarts/core'
+import { BoxplotChart, ScatterChart } from 'echarts/charts'
 import {
-  mdiDownload,
+  GridComponent,
+  TooltipComponent,
+  ToolboxComponent,
+} from 'echarts/components'
+import { CanvasRenderer } from 'echarts/renderers'
+import {
   mdiSortReverseVariant,
   mdiSortVariant,
 } from '@mdi/js'
@@ -81,16 +86,18 @@ import {
   updateInitialOptionsEvent,
   useInitialOptions,
 } from '@/utils/initialOptions'
-
+echarts.use([
+  BoxplotChart,
+  ScatterChart,
+  GridComponent,
+  TooltipComponent,
+  ToolboxComponent,
+  CanvasRenderer,
+])
 export default {
   name: 'BoxPlot',
-
-  components: {
-    VueApexCharts,
-  },
-
+  components: {},
   emits: [updateInitialOptionsEvent],
-
   props: {
     tasks: {
       type: Array,
@@ -115,167 +122,172 @@ export default {
       default: null,
     },
   },
-
   setup (props, { emit }) {
     /**
      * The 'sort by' state.
      * @type {import('vue').Ref<string>}
      */
     const sortBy = useInitialOptions('sortBy', { props, emit }, 'name')
-
     /**
      * The page number state.
      * @type {import('vue').Ref<number>}
      */
     const page = useInitialOptions('page', { props, emit }, 1)
-
     /**
      * The sort descending/ascending state.
      * @type {import('vue').Ref<boolean>}
      */
     const sortDesc = useInitialOptions('sortDesc', { props, emit }, false)
-
     const reducedAnimation = useReducedAnimation()
-
-    /**
-     * The tasks on the current page, in sorted order.
-     *
-     * Shared by the box plot series and the memory allocated annotations so
-     * that the annotations are always drawn against the right tasks.
-     * @type {import('vue').ComputedRef<Object[]>}
-     */
-    const currentTasks = computed(() => {
-      const sortedTasks = props.tasks.toSorted((a, b) => compare(a, b, sortBy.value, sortDesc.value))
-      const startIndex = Math.max(0, props.itemsPerPage * (page.value - 1))
-      return sortedTasks.slice(startIndex, startIndex + props.itemsPerPage)
-    })
-
-    const chartOptions = computed(() => {
-      // Only show memory allocated annotations for max RSS
-      const annotatedTasks = props.timingOption === 'maxRss' ? currentTasks.value : []
-
-      return {
-        chart: {
-          defaultLocale: 'en',
-          locales: [
-            {
-              name: 'en',
-              options: {
-                toolbar: {
-                  exportToSVG: 'Download SVG',
-                  exportToPNG: 'Download PNG',
-                  menu: 'Download',
-                },
-              },
-            },
-          ],
-          animations: {
-            enabled: reducedAnimation.value ? false : props.animate,
-            easing: 'easeinout',
-            speed: 300,
-            animateGradually: {
-              enabled: true,
-              delay: 150,
-            },
-            dynamicAnimation: {
-              enabled: true,
-              speed: 350,
-            },
-          },
-          fontFamily: 'inherit',
-          toolbar: {
-            tools: {
-              download: `<svg class="w-100 h-100"><path d="${mdiDownload}"></path></svg>`,
-            },
-          },
-        },
-        tooltip: {
-          custom ({ seriesIndex, dataPointIndex, w }) {
-            const max = formatUnits(w.globals.seriesCandleC[seriesIndex][dataPointIndex], props.timingOption, { allowZeros: true })
-            const q3 = formatUnits(w.globals.seriesCandleL[seriesIndex][dataPointIndex], props.timingOption, { allowZeros: true })
-            const med = formatUnits(w.globals.seriesCandleM[seriesIndex][dataPointIndex], props.timingOption, { allowZeros: true })
-            const q1 = formatUnits(w.globals.seriesCandleH[seriesIndex][dataPointIndex], props.timingOption, { allowZeros: true })
-            const min = formatUnits(w.globals.seriesCandleO[seriesIndex][dataPointIndex], props.timingOption, { allowZeros: true })
-            const memAlloc = props.timingOption === 'maxRss'
-              ? formatRSS(w.globals.series[seriesIndex][dataPointIndex])
-              : null
-            return `
-              <div class="pa-2">
-                <div>Minimum: ${min}</div>
-                <div>Q1: ${q1}</div>
-                <div>Median: ${med}</div>
-                <div>Q3: ${q3} </div>
-                <div>Maximum: ${max}</div>
-                ${memAlloc ? `<div>Memory Allocated: ${memAlloc}</div>` : ''}
-              </div>
-            `
-          },
-        },
-        annotations: {
-          position: 'front',
-          points: annotatedTasks.map(point => ({
-            x: point.memAlloc,
-            y: point.name,
-            marker: {
-              size: 0, // Hides the default marker
-            },
-            image: {
-              path: 'img/redline.jpg',
-              width: 40,
-              height: 60,
-              offsetX: 0,
-              offsetY: -3,
-            },
-          })),
-        },
-        plotOptions: {
-          bar: {
-            horizontal: true,
-          },
-          boxPlot: {
-            colors: {
-              upper: '#6DD5C2',
-              lower: '#6AA4F1',
-            },
-          },
-        },
-        xaxis: {
-          min: annotatedTasks.length > 0 ? 0 : undefined,
-          // Fit the largest of memory allocated and max RSS for the tasks
-          // on the current page (max RSS can exceed the allocation, e.g.
-          // due to memory grace or adjusted limits)
-          max:
-            annotatedTasks.length > 0
-              ? Math.ceil(Math.max(
-                0,
-                ...annotatedTasks.map(t => t.memAlloc ?? 0),
-                ...annotatedTasks.map(t => t.maxRssQuartiles?.[QUARTILE_INDEX.max] ?? 0),
-              ) * 1.05)
-              : undefined,
-          type: 'numeric',
-          title: {
-            text: `${formatChartLabels(props.timingOption)}`,
-          },
-          labels: {
-            formatter: (value) => formatUnits(value, props.timingOption, { allowZeros: true }),
-          },
-        },
-      }
-    })
-
     return {
       sortBy,
       page,
       sortDesc,
-      currentTasks,
-      chartOptions,
+      reducedAnimation,
     }
   },
-
+  data () {
+    return {
+      chart: null,
+    }
+  },
+  mounted () {
+    this.$nextTick(() => {
+      this.initChart()
+    })
+    this.resizeObserver = new ResizeObserver(() => {
+      this.chart?.resize()
+      this.updateChart()
+    })
+    this.resizeObserver.observe(this.$refs.chart)
+    window.addEventListener('resize', this.handleResize)
+  },
+  beforeUnmount () {
+    this.resizeObserver?.disconnect()
+    window.removeEventListener('resize', this.handleResize)
+    this.chart?.dispose()
+  },
+  watch: {
+    series: {
+      handler: 'updateChart',
+      deep: true,
+    },
+    chartOptions: 'updateChart',
+    numPages () {
+      // Clamp page number
+      this.page = Math.min(this.numPages, this.page)
+    },
+    timingOption: {
+      handler () {
+        // Keep the same statistic for the new metric,
+        // e.g. 'medianRunTime' -> 'medianCpuTime'
+        if (this.sortChoices.some(({ value }) => value === this.sortBy)) {
+          return
+        }
+        const statistic = this.sortBy?.match(/^(mean|median|min|max|stdDev)[A-Z]/)?.[1]
+        this.sortBy = statistic
+          ? statistic + upperFirst(getTimingOption(this.timingOption))
+          : 'name'
+      },
+      immediate: true,
+    },
+  },
   computed: {
+    /**
+     * The tasks on the current page, in sorted order.
+     *
+     * Shared by the box plot series and the memory allocated markers so
+     * that the markers are always drawn against the right tasks.
+     * @type {Object[]}
+     */
+    currentTasks () {
+      const sortedTasks = this.tasks.toSorted(
+        (a, b) => compare(a, b, this.sortBy, this.sortDesc)
+      )
+      const startIndex = Math.max(0, this.itemsPerPage * (this.page - 1))
+      return sortedTasks.slice(startIndex, startIndex + this.itemsPerPage)
+    },
+    /**
+     * Memory allocated markers (only shown for max RSS).
+     * @type {Array<[number, string]>}
+     */
+    memAllocData () {
+      if (this.timingOption !== 'maxRss') {
+        return []
+      }
+      return this.currentTasks
+        .filter((task) => task.memAlloc > 0)
+        .map((task) => [task.memAlloc, task.name])
+    },
+    chartOptions () {
+      return {
+        animation: !this.reducedAnimation && this.animate,
+        tooltip: {
+          trigger: 'item',
+          className: 'c-box-plot-tooltip',
+          formatter: (params) => this.tooltipFormatter(params),
+        },
+        grid: {
+          left: '0%',
+          right: '5%',
+          top: '3%',
+          bottom: '12%',
+          containLabel: true,
+        },
+        toolbox: {
+          feature: {
+            saveAsImage: { title: 'Download' },
+          },
+        },
+        xAxis: {
+          type: 'value',
+          name: formatChartLabels(this.timingOption),
+          nameLocation: 'middle',
+          nameGap: 30,
+          scale: true,
+          // Start from zero when showing memory allocated, for context
+          min: this.memAllocData.length ? 0 : undefined,
+          axisLabel: {
+            formatter: (value) => formatUnits(value, this.timingOption, { allowZeros: true }),
+          },
+        },
+        yAxis: {
+          type: 'category',
+          data: this.series[0].data.map(d => d.x),
+          axisLabel: {
+            interval: 0,
+            overflow: 'truncate',
+            width: 150,
+          },
+        },
+        series: [
+          {
+            name: 'boxPlot',
+            type: 'boxplot',
+            data: this.series[0].data.map(d => d.y),
+            itemStyle: {
+              color: '#6AA4F1',
+              borderColor: '#6DD5C2',
+            },
+          },
+          {
+            // Vertical red line marking the memory allocated
+            name: 'memAlloc',
+            type: 'scatter',
+            data: this.memAllocData,
+            symbol: 'rect',
+            symbolSize: [3, 30],
+            itemStyle: {
+              color: '#E53935',
+            },
+            z: 10,
+          },
+        ],
+      }
+    },
     series () {
       const quartilesKey = getStatisticField('quartiles', this.timingOption)
-      const boxData = this.currentTasks.map((task) => {
+      const data = this.currentTasks.map((task) => {
         const quartiles = task[quartilesKey] ?? []
         return {
           x: task.name,
@@ -285,17 +297,14 @@ export default {
             quartiles[QUARTILE_INDEX.median],
             quartiles[QUARTILE_INDEX.q3],
             quartiles[QUARTILE_INDEX.max],
-            task.memAlloc > 0 ? task.memAlloc : 1, // ApexCharts seems inconsistent if this extra data is 0
           ],
         }
       })
-      return [{ name: 'boxPlot', type: 'boxPlot', data: boxData }]
+      return [{ data }]
     },
-
     numPages () {
       return Math.ceil(this.tasks.length / this.itemsPerPage) || 1
     },
-
     sortChoices () {
       // The metric is already shown in the timing option dropdown, so
       // don't repeat it here (avoids e.g. "Min Max RSS")
@@ -312,38 +321,54 @@ export default {
       ]
     },
   },
-
-  watch: {
-    numPages () {
-      // Clamp page number
-      this.page = Math.min(this.numPages, this.page)
+  methods: {
+    initChart () {
+      this.chart = markRaw(echarts.init(this.$refs.chart))
+      this.updateChart()
     },
-
-    timingOption: {
-      handler () {
-        // Keep the same statistic for the new metric,
-        // e.g. 'medianRunTime' -> 'medianCpuTime'
-        if (this.sortChoices.some(({ value }) => value === this.sortBy)) {
-          return
-        }
-        const statistic = this.sortBy?.match(/^(mean|median|min|max|stdDev)[A-Z]/)?.[1]
-        this.sortBy = statistic
-          ? statistic + upperFirst(getTimingOption(this.timingOption))
-          : 'name'
-      },
-      immediate: true,
+    updateChart () {
+      if (!this.chart) return
+      this.chart.setOption(this.chartOptions, true)
+    },
+    handleResize () {
+      this.chart?.resize()
+    },
+    /**
+     * Format the tooltip for a box plot item or memory allocated marker.
+     *
+     * @param {Object} params - ECharts tooltip formatter params.
+     * @returns {string} HTML
+     */
+    tooltipFormatter (params) {
+      if (params.seriesName === 'memAlloc') {
+        return `<div class="pa-2">Memory Allocated: ${formatRSS(params.value[0])}</div>`
+      }
+      // ECharts prepends the category index to the box plot values
+      const [min, q1, med, q3, max] = params.value.slice(1)
+        .map((value) => formatUnits(value, this.timingOption, { allowZeros: true }))
+      const memAlloc = this.timingOption === 'maxRss'
+        ? formatRSS(this.currentTasks[params.dataIndex]?.memAlloc || null)
+        : null
+      return `
+        <div class="pa-2">
+          <div>Minimum: ${min}</div>
+          <div>Q1: ${q1}</div>
+          <div>Median: ${med}</div>
+          <div>Q3: ${q3}</div>
+          <div>Maximum: ${max}</div>
+          ${memAlloc ? `<div>Memory Allocated: ${memAlloc}</div>` : ''}
+        </div>
+      `
     },
   },
-
   icons: {
-    sortAsc: mdiSortReverseVariant,
-    sortDesc: mdiSortVariant,
+    sortAsc: mdiSortVariant,
+    sortDesc: mdiSortReverseVariant,
   },
 }
 </script>
-
 <style>
-.apexcharts-text {
+.echarts-text {
   font-size: 0.9rem;
 }
 </style>
