@@ -27,13 +27,6 @@ import { mockRoute } from '$tests/util'
 const vuetify = createVuetify(vuetifyOptions)
 
 describe('App', () => {
-  mockRoute({
-    name: 'app',
-    meta: {
-      layout: 'empty',
-    },
-  })
-
   const mountFunction = () => {
     return mount(App, {
       global: {
@@ -48,6 +41,13 @@ describe('App', () => {
       },
     })
   }
+
+  mockRoute({
+    name: 'app',
+    meta: {
+      layout: 'empty',
+    },
+  })
 
   it('should create the App with the correct theme', () => {
     const wrapper = mountFunction()
