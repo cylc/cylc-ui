@@ -21,11 +21,10 @@ import {
   ApolloLink,
   HttpLink,
   InMemoryCache,
-  split,
-} from '@apollo/client/core'
+} from '@apollo/client'
 import { GraphQLWsLink } from '@apollo/client/link/subscriptions'
-import { getMainDefinition } from '@apollo/client/utilities'
-import { setContext } from '@apollo/client/link/context'
+import { isSubscriptionOperation } from '@apollo/client/utilities'
+import { SetContextLink } from '@apollo/client/link/context'
 import { store } from '@/store/index'
 import { createUrl, getXSRFHeaders } from '@/utils/urls'
 import { uniqueId } from 'lodash-es'
@@ -95,51 +94,40 @@ export function createSubscriptionClient (url) {
 }
 
 /**
- * Create an ApolloClient using the given URI's.
- *
- * If a `queryUri` is provided, it will be used for handling Query operations.
- *
- * If a `subscriptionUri` is provided, it will be used for handling Subscription operations.
- *
- * If no `subscriptionUri` is provided, any Subscription operation will fail, as we will be
- * using an empty link (a simple instance of `ApolloLink`).
+ * Create an ApolloClient.
  *
  * The link object is actually a split function (from the `apollo-link` module). This function
  * works similarly to a ternary operator. Based on the operation, it will return a Query or
  * a Subscription link.
  *
  * @public
- * @param {string} httpUrl
- * @param {?import('graphql-ws').Client} subscriptionClient
- * @returns {ApolloClient} an ApolloClient
+ * @param {string} httpUrl - HTTP URL for GraphQL queries
+ * @param {import('graphql-ws').Client=} subscriptionClient - WebSocket subscription client for handling GraphQL subscriptions.
+ * If no subscription client is provided (e.g. in unit tests), fall back to an empty link.
+ * @returns {ApolloClient}
  */
 export function createApolloClient (httpUrl, subscriptionClient) {
   const httpLink = new HttpLink({
     uri: httpUrl,
   })
 
-  const wsLink = subscriptionClient !== null
+  const wsLink = subscriptionClient
     ? new GraphQLWsLink(subscriptionClient)
     : new ApolloLink() // return an empty link, useful for testing, offline mode, etc
 
-  const link = split(
-    ({ query }) => {
-      const definition = getMainDefinition(query)
-      return definition.kind === 'OperationDefinition' && definition.operation === 'subscription'
-    },
+  const link = ApolloLink.split(
+    ({ query }) => isSubscriptionOperation(query),
     wsLink,
     httpLink
   )
 
-  const wsAuthLink = setContext((_, { headers }) => {
+  const wsAuthLink = new SetContextLink(({ headers }) => ({
     // add an X-XSRFToken header for hubless token based auth
-    return {
-      headers: {
-        ...headers,
-        ...getXSRFHeaders(),
-      },
-    }
-  })
+    headers: {
+      ...headers,
+      ...getXSRFHeaders(),
+    },
+  }))
 
   return new ApolloClient({
     link: wsAuthLink.concat(link),
