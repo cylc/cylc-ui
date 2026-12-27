@@ -72,10 +72,11 @@ jobs:
       matrix:
         browser: [firefox, chrome]
         os: [ubuntu-latest]
-# TODO: re-enable once macos build is stable #590
-#         include:
-#           - os: macos-latest
-#             browser: edge
+        include:
+          - os: macos-latest
+            browser: webkit
+          - os: windows-latest
+            browser: edge
     env:
       COVERAGE: true
     steps:
@@ -87,6 +88,12 @@ jobs:
         with:
           node-version: 'lts/*'
           cache: yarn
+
+      - name: Install WebKit support
+        if: matrix.browser == 'webkit'
+        run: |
+          yarn install playwright-webkit
+          yarn dlx playwright install
 
       - name: Install
         uses: cypress-io/github-action@v7
