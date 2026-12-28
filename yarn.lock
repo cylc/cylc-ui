@@ -258,9 +258,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cypress/code-coverage@npm:4.1.3":
-  version: 4.1.3
-  resolution: "@cypress/code-coverage@npm:4.1.3"
+"@cypress/code-coverage@npm:4.1.4":
+  version: 4.1.4
+  resolution: "@cypress/code-coverage@npm:4.1.4"
   dependencies:
     "@cypress/webpack-preprocessor": "npm:^6.0.0"
     chalk: "npm:4.1.2"
@@ -277,7 +277,7 @@ __metadata:
     babel-loader: ^8.3 || ^9 || ^10
     cypress: ">=15.10.0"
     webpack: ^4 || ^5
-  checksum: 10c0/db4b6c8cc111920cf99475002e54e8446a230647ade2305c006fe365cab2c2b0a6eaf44425523f853f6e2422bca0d497ffb2c0aa9f481584b51f048347345809
+  checksum: 10c0/f0e885146cb0763499072b2447b1336d74274d7c3c102fa3b178abbb5a44dde39c3543af69b54d6327827fbe6de8a4c47b5d7f127d5b8451112f6a4905366591
   languageName: node
   linkType: hard
 
@@ -3990,7 +3990,7 @@ __metadata:
   resolution: "cylc-ui@workspace:."
   dependencies:
     "@apollo/client": "npm:3.14.1"
-    "@cypress/code-coverage": "npm:4.1.3"
+    "@cypress/code-coverage": "npm:4.1.4"
     "@eslint/js": "npm:9.24.0"
     "@hpcc-js/wasm": "npm:2.36.0"
     "@lumino/default-theme": "npm:2.1.18"
