@@ -58,7 +58,7 @@ jobs:
           run: yarn run lint:compat
 
         - name: Towncrier - draft changelog
-          uses: cylc/release-actions/towncrier-draft@v1
+          uses: cylc/release-actions/towncrier-draft@v2
 
         - name: Check spelling
           uses: codespell-project/actions-codespell@v2

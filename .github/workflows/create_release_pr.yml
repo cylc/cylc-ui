@@ -18,7 +18,7 @@ jobs:
     steps:
 
       - name: Sanitise workflow inputs # Should be 1st step
-        uses: cylc/release-actions/stage-1/sanitize-inputs@v1
+        uses: cylc/release-actions/stage-1/sanitize-inputs@v2
 
       - name: Checkout repo
         uses: actions/checkout@v7
@@ -27,7 +27,7 @@ jobs:
           fetch-depth: 0  # need to fetch all commits to check contributors
 
       - name: Check CONTRIBUTING.md
-        uses: cylc/release-actions/check-shortlog@v1
+        uses: cylc/release-actions/check-shortlog@v2
 
       - name: Setup Python
         uses: actions/setup-python@v7
@@ -35,7 +35,7 @@ jobs:
           python-version: '3.x'
 
       - name: Create & checkout PR branch
-        uses: cylc/release-actions/stage-1/checkout-pr-branch@v1
+        uses: cylc/release-actions/stage-1/checkout-pr-branch@v2
 
       - name: Set the package version
         run: |
@@ -47,7 +47,7 @@ jobs:
           towncrier build --yes --version $VERSION
 
       - name: Create pull request
-        uses: cylc/release-actions/stage-1/create-release-pr@v1
+        uses: cylc/release-actions/stage-1/create-release-pr@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
