@@ -4018,7 +4018,7 @@ __metadata:
     graphiql: "npm:4.1.2"
     graphql: "npm:17.1.0"
     graphql-tag: "npm:2.12.7"
-    graphql-ws: "npm:6.0.4"
+    graphql-ws: "npm:6.5.0"
     happy-dom: "npm:21.0.4"
     istanbul-lib-coverage: "npm:3.2.2"
     json-server: "npm:0.17.4"
@@ -5825,22 +5825,22 @@ __metadata:
   languageName: node
   linkType: hard
 
-"graphql-ws@npm:6.0.4":
-  version: 6.0.4
-  resolution: "graphql-ws@npm:6.0.4"
+"graphql-ws@npm:6.5.0":
+  version: 6.5.0
+  resolution: "graphql-ws@npm:6.5.0"
   peerDependencies:
     "@fastify/websocket": ^10 || ^11
-    graphql: ^15.10.1 || ^16
-    uWebSockets.js: ^20
+    crossws: ~0.3 || ~0.4
+    graphql: ^15.10.1 || ^16 || ^17
     ws: ^8
   peerDependenciesMeta:
     "@fastify/websocket":
       optional: true
-    uWebSockets.js:
+    crossws:
       optional: true
     ws:
       optional: true
-  checksum: 10c0/ed17502300c702d42820ca2acc593d82acbcbec91fa93e588dc008d07d7b6914b4b22062f1ee181cff6ac62f69ea0052555ee75f270601311b943a6b7ef709dc
+  checksum: 10c0/6937f109f049791df044b667dda31389dcc691b10ff66b654b3196b2c0c5b9c7e2fa079013db829c16d02f31b7f8df6f1abac891cf676c8dba97efb9078da9c6
   languageName: node
   linkType: hard
 
